@@ -62,11 +62,41 @@ function exportWord(){
  const d=collect(),cp=isCPClass(d.model),c=cp?cpCols:cmCols;
  if(!window.docx){status("Le module Word n'est pas disponible. Vérifie la connexion puis réessaie.",true);return}
  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,HeadingLevel}=window.docx;
- const cell=(txt,header=false)=>new TableCell({children:[new Paragraph({alignment:header?AlignmentType.CENTER:AlignmentType.LEFT,children:[new TextRun({text:String(txt||""),bold:header,size:header?17:15})]})],width:{size:header?100:100,type:WidthType.PERCENTAGE}});
- const head=new TableRow({children:[cell("SEMAINE",true),...c.map(x=>cell(x,true))]});
- const body=d.rows.map(r=>new TableRow({children:[cell(r.week+"\n"+r.dates),...c.map((_,j)=>cell(r.cells[j]||""))]}));
- const doc=new Document({sections:[{properties:{page:{size:{orientation:"landscape",width:16838,height:11906},margin:{top:400,bottom:400,left:400,right:400}}},children:[new Paragraph({alignment:AlignmentType.CENTER,heading:HeadingLevel.HEADING_1,children:[new TextRun({text:"RÉPARTITION MENSUELLE "+(cp?"DE "+d.month.toUpperCase():d.month.toUpperCase()),bold:true,color:cp?"003FBD":"7020B8",size:30})]}),new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:"DREN : "+d.dren+"     IEP : "+d.iep+"     ÉCOLE : "+d.school+"     CLASSE : "+d.model+"     MOIS : "+d.month+"     ANNÉE : "+d.year+"     EFFECTIF : "+d.effectif,bold:true,size:17})]}),new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:Array(c.length+1).fill(Math.floor(16000/(c.length+1))),rows:[head,...body]}),new Paragraph({text:" "}),new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:"La maîtresse / Le maître                                      Le directeur / La directrice",bold:true,underline:{}})]})]}]});
- Packer.toBlob(doc).then(blob=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Repartition_"+d.model+"_"+d.month+"_"+d.year+".docx";a.click();URL.revokeObjectURL(a.href);});
+ const pageWidth=16838, margin=360, usable=pageWidth-margin*2;
+ const firstWidth=cp?1450:1250;
+ const otherWidth=Math.floor((usable-firstWidth)/c.length);
+ const widths=[firstWidth,...c.map(()=>otherWidth)];
+ const cell=(txt,index,header=false)=>{
+  const content=String(txt||"");
+  return new TableCell({
+   width:{size:widths[index],type:WidthType.DXA},
+   margins:{top:65,bottom:65,left:55,right:55},
+   children:[new Paragraph({
+    alignment:header?AlignmentType.CENTER:AlignmentType.LEFT,
+    spacing:{before:0,after:0},
+    children:[new TextRun({text:content,bold:header,size:header?(cp?15:13):14})]
+   })]
+  });
+ };
+ const head=new TableRow({tableHeader:true,children:[cell("SEMAINE",0,true),...c.map((x,i)=>cell(x,i+1,true))]});
+ const body=d.rows.map(r=>new TableRow({cantSplit:true,children:[cell(r.week+"\\n"+r.dates,0),...c.map((_,j)=>cell(r.cells[j]||"",j+1))]}));
+ const meta1=(cp?"DREN : "+d.dren+"     ":"")+"IEP : "+d.iep+"     ÉCOLE : "+d.school;
+ const meta2="CLASSE : "+d.model+"     MOIS : "+d.month+"     ANNÉE : "+d.year+(cp?"     EFFECTIF : "+d.effectif:"");
+ const doc=new Document({sections:[{
+  properties:{page:{size:{orientation:"landscape",width:pageWidth,height:11906},margin:{top:420,bottom:420,left:margin,right:margin}}},
+  children:[
+   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:100},heading:HeadingLevel.HEADING_1,children:[new TextRun({text:"RÉPARTITION MENSUELLE — "+d.month.toUpperCase(),bold:true,color:cp?"003FBD":"7020B8",size:27})]}),
+   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:55},children:[new TextRun({text:meta1,bold:true,size:16})]}),
+   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:140},children:[new TextRun({text:meta2,bold:true,size:16})]}),
+   new Table({width:{size:usable,type:WidthType.DXA},columnWidths:widths,rows:[head,...body]}),
+   new Paragraph({spacing:{before:280,after:0},alignment:AlignmentType.CENTER,children:[new TextRun({text:"La maîtresse / Le maître                         Le directeur / La directrice",bold:true,size:18})]})
+  ]
+ }]});
+ Packer.toBlob(doc).then(blob=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="Repartition_"+d.model+"_"+d.month+"_"+d.year+".docx";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }).catch(()=>status("Impossible de générer le document Word. Réessaie.",true));
 }
 function init(){
  const docs=$("docs");if(!docs||$("rm-module"))return;
