@@ -31,7 +31,16 @@ function previewHTML(d){
  return '<div class="rm-print '+(cp?"rm-blue":"rm-purple")+'"><h1>RÉPARTITION MENSUELLE '+(cp?"DE "+esc(d.month).toUpperCase():"")+'</h1><div class="rm-meta">'+(cp?'<span>DREN : '+esc(d.dren)+'</span>':'')+'<span>IEP : '+esc(d.iep)+'</span><span>ÉCOLE : '+esc(d.school)+'</span><span>Classe : '+esc(d.model)+'</span><span>Mois : '+esc(d.month)+'</span><span>Année scolaire : '+esc(d.year)+'</span>'+(cp?'<span>Effectif : '+esc(d.effectif)+'</span>':'')+'</div><table><thead><tr><th>SEMAINE</th>'+c.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+d.rows.map(r=>'<tr><td><b>'+esc(r.week)+'</b><br>'+esc(r.dates)+'</td>'+c.map((_,j)=>'<td>'+esc(r.cells[j]||"").replace(/\n/g,"<br>")+'</td>').join("")+'</tr>').join("")+'</tbody></table><div class="rm-sign"><b>La maîtresse / Le maître</b><b>Le directeur / La directrice</b></div></div>';
 }
 function preview(){const d=collect();$("rm-preview").innerHTML=previewHTML(d);$("rm-preview").scrollIntoView({behavior:"smooth",block:"start"})}
-function printPDF(){preview();document.body.classList.add("rm-printing");window.print();setTimeout(()=>document.body.classList.remove("rm-printing"),1000)}
+function printPDF(){
+ const d=collect(),html=previewHTML(d);
+ const w=window.open("","_blank");
+ if(!w){status("Autorisez les fenêtres contextuelles pour ouvrir l'impression PDF.",true);return}
+ w.document.open();
+ w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Répartition mensuelle</title><style>@page{size:A4 landscape;margin:7mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,sans-serif}.rm-print{width:100%;margin:0;padding:5mm;background:#fff;border:5px solid #1244bc;break-inside:avoid;page-break-inside:avoid}.rm-print.rm-purple{border-color:#8422c8}.rm-print h1{text-align:center;font-size:18pt;margin:0 0 5mm;padding:3mm;background:#1648c8;color:#fff}.rm-print.rm-purple h1{background:#8422c8}.rm-meta{display:flex;justify-content:space-around;flex-wrap:wrap;gap:2mm;border:1px solid #777;padding:2mm;font-weight:bold;font-size:9pt}.rm-print table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:3mm}.rm-print th,.rm-print td{border:1px solid #234;padding:2mm;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt}.rm-print th{background:#b9dcff;color:#102d68}.rm-purple th{background:#ead4fa;color:#5b168a}.rm-sign{display:flex;justify-content:space-around;padding:6mm 0 2mm;font-size:10pt}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>'+html+'</body></html>');
+ w.document.close();
+ w.onload=()=>{w.focus();setTimeout(()=>w.print(),250)};
+ status("Fenêtre d'impression PDF ouverte.");
+}
 function saveDoc(){const d=collect();const i=records.findIndex(x=>x.id===d.id);if(i>=0)records[i]=d;else records.unshift(d);editingId=d.id;save();listRecords()}
 function listRecords(){$("rm-saved").innerHTML=records.length?records.map(r=>'<div class="rm-saved-row"><span><b>'+esc(r.model)+' — '+esc(r.month)+' '+esc(r.year)+'</b><small>'+esc(r.school)+'</small></span><span><button type="button" data-open="'+esc(r.id)+'" class="btn btn-out">Ouvrir</button> <button type="button" data-copy="'+esc(r.id)+'" class="btn btn-out">Dupliquer</button></span></div>').join(""):'<p>Aucune répartition enregistrée.</p>';
  $("rm-saved").onclick=e=>{
