@@ -57,7 +57,6 @@ function openRecord(id,copy){
  renderGrid();
  $("rm-title").textContent=copy?"Copie à modifier":"Modification d'une répartition";
  status(copy?"Copie ouverte : modifiez-la puis cliquez sur Enregistrer.":"Répartition ouverte : vous pouvez la modifier.");
- $("rm-module").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function exportWord(){
  const d=collect(),cp=isCPClass(d.model),c=cp?cpCols:cmCols;
