@@ -181,6 +181,7 @@ body.is-dir .ens-only{display:none!important}
   #sw-activities label{font-size:.85rem;font-weight:500;display:flex;align-items:flex-start;gap:6px}
 
 @media print{
+ @page{size:A4 portrait;margin:8mm}
  body.pd #distribution{display:block!important}
  body.pd #distribution .no-p{display:none!important}
  body.pd #distribution .card{box-shadow:none;border:0;padding:4px;margin:0}
@@ -714,7 +715,7 @@ body.is-dir .ens-only{display:none!important}
         <div class="kpi"><span>Garçons servis</span><strong id="ds-garcons">0</strong></div>
         <div class="kpi g"><span>Filles servies</span><strong id="ds-filles">0</strong></div>
       </div>
-      <div class="bar no-p"><button type="button" id="ds-save" class="btn">Enregistrer la fiche</button><button type="button" id="ds-print" class="btn btn-out">Télécharger en PDF</button><button type="button" id="ds-word" class="btn btn-out">Télécharger en Word (.docx)</button><button type="button" id="ds-copy" class="btn btn-out">Créer une copie</button></div>
+      <div class="bar no-p"><button type="button" id="ds-save" class="btn">Enregistrer la fiche</button><button type="button" id="ds-print" class="btn btn-out">Télécharger en PDF — modèle original A4</button><button type="button" id="ds-word" class="btn btn-out">Télécharger en Word (.docx)</button><button type="button" id="ds-copy" class="btn btn-out">Créer une copie</button></div>
       <div id="ds-print-head" style="text-align:center;margin:10px 0"><h3 style="margin:4px">FICHE D’ÉMARGEMENT DES PARENTS D’ÉLÈVES</h3><b>LISTE DES ÉLÈVES AYANT REÇU DES <span id="ds-title-type">MANUELS SCOLAIRES</span></b></div>
       <div class="tw"><table id="ds-table"><thead><tr><th>N°</th><th>Nom de l’élève</th><th>Genre M/F</th><th>Nom du parent</th><th>Contact parent</th><th>Signature du parent</th><th class="no-p">Action</th></tr></thead><tbody id="ds-rows"><tr><td colspan="8" class="c">Chargez les élèves d’une classe ou ajoutez une ligne.</td></tr></tbody></table></div>
       <p><b>Date :</b> <span id="ds-date-label">....................................</span></p>
@@ -2513,7 +2514,7 @@ header .acts{order:2}
     const boys=received.filter(x=>x.sexe==="G").length,girls=received.filter(x=>x.sexe==="F").length;
     const date=$("ds-date").value?new Date($("ds-date").value+"T00:00:00").toLocaleDateString("fr-FR"):"................................";
     const cell=v=>esc(v||"");
-    const rows=Array.from({length:Math.max(16,received.length)},(_,i)=>{const x=received[i]||{};return `<tr><td style="width:5%;text-align:center;font-weight:700">${String(i+1).padStart(2,"0")}</td><td style="width:29%">${cell(x.nom)}</td><td style="width:8%;text-align:center">${cell(x.sexe)}</td><td style="width:25%">${cell(x.parent)}</td><td style="width:17%">${cell(x.contact)}</td><td style="width:16%"></td></tr>`}).join("");
+    const rows=Array.from({length:Math.max(40,received.length)},(_,i)=>{const x=received[i]||{};return `<tr><td style="width:5%;text-align:center;font-weight:700">${String(i+1).padStart(2,"0")}</td><td style="width:29%">${cell(x.nom)}</td><td style="width:8%;text-align:center">${cell(x.sexe)}</td><td style="width:25%">${cell(x.parent)}</td><td style="width:17%">${cell(x.contact)}</td><td style="width:16%"></td></tr>`}).join("");
     $("ds-print-sheet").innerHTML=`<div class="ds-top"><div>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABÉTISATION<br>DIRECTION RÉGIONALE : ${cell($("ds-drena").value)}<br>IEPP : ${cell($("ds-iepp").value)}</div><div class="ds-emblem"><img alt="Logo PRSEB" src="${DS_LOGO_DATA}"></div><div class="right">RÉPUBLIQUE DE CÔTE D’IVOIRE<br><i>Union – Discipline – Travail</i><br>ANNÉE SCOLAIRE<br>${cell(db.activeYear)}</div></div><div class="ds-rule"></div><div class="ds-info"><div>ÉCOLE : ${cell($("ds-ecole").value)}<br>CLASSE : ${cell(cls)}<br>EFFECTIF DE LA CLASSE : ${dsRows.length}</div><div>Nombre d’élèves ayant reçu : ${received.length}<br>Nombre de garçons : ${boys}<br>Nombre de filles : ${girls}</div></div><div class="ds-title">FICHE D’ÉMARGEMENT DES PARENTS D’ÉLÈVES<br>LISTE DES ÉLÈVES AYANT REÇU : ${type}</div><table><thead><tr><th style="width:5%">N°</th><th style="width:29%">NOM DE L’ÉLÈVE</th><th style="width:8%">SEXE<br>M/F</th><th style="width:25%">NOM DU PARENT</th><th style="width:17%">CONTACT PARENT</th><th style="width:16%">SIGNATURE PARENT</th></tr></thead><tbody>${rows}</tbody></table><p style="margin-top:14px;font-weight:700">DATE DE DISTRIBUTION : ${date}</p><div class="ds-sign"><div><span>Le Représentant du COGES</span></div><div><span>Le Directeur de l’École</span><br><small>KOUAME KOFFI Joel</small></div></div>`;
     const old=document.title;document.title="Fiche d’émargement - "+cls+" - "+type;document.body.classList.add("pd");window.print();setTimeout(()=>{document.body.classList.remove("pd");document.title=old},900);
   };
