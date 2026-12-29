@@ -500,6 +500,7 @@ body.is-dir .ens-only{display:none!important}
         <select id="fnc" style="max-width:155px"><option value="CP1">Classe : CP1</option><option value="CP2">Classe : CP2</option><option value="CE1">Classe : CE1</option><option value="CE2">Classe : CE2</option><option value="CM1">Classe : CM1</option><option value="CM2">Classe : CM2</option></select>
         <select id="fnp" style="max-width:210px"><option value="Composition 1">Composition 1</option><option value="Composition 2">Composition 2</option><option value="Composition 3">Composition 3</option><option value="4e Composition (Passage)">4e Composition (Passage)</option><option value="Examen Blanc CM2">Examen Blanc CM2</option></select>
       </div>
+      <div class="bar no-p" style="margin:10px 0"><button type="button" id="btn-bulletin-classe" class="btn btn-b">Imprimer / PDF — 4 bulletins par A4</button></div>
       <div id="class-avg-bar" class="rb" style="background:rgba(0,158,96,.1);border-color:var(--gr)">
         <span>Classés : <strong id="nb-cl">0</strong></span>
         <span>Moyenne Générale Classe : <strong id="mg-cl">0.00</strong> / <span id="mgmx">10</span></span>
@@ -1522,10 +1523,32 @@ document.addEventListener("DOMContentLoaded",function(){
       const obs=m>=R.seuil?"Admis":"Insuffisant";
       const tel=findParentTel(n.el,n.cl,db.activeYear);
       const msg=`EPP 2 DE ZÉGATA (${db.activeYear}) - Résultats ${n.pr} (${n.cl}) de votre enfant ${n.el} : ${n.details}. Total : ${n.tot}, Moyenne : ${m.toFixed(2)}/${R.mx}, Rang : ${rangStr}/${l.length} (${obs}). La Direction.`;
-      return `<tr><td class="c"><span class="rk ${rk<=3?'top':''}">${rangStr}</span></td><td><strong>${n.el}</strong></td><td style="font-size:.76rem">${n.details||"-"}</td><td class="c">${n.tot}</td><td class="c"><strong>${m.toFixed(2)}</strong></td><td class="c">${obs}</td><td class="no-p c">${contactBtns(tel,msg)}</td><td class="no-p c"><button class="btn btn-r" data-dn="${n.id}">X</button></td></tr>`;
+      return `<tr><td class="c"><span class="rk ${rk<=3?'top':''}">${rangStr}</span></td><td><strong>${n.el}</strong></td><td style="font-size:.76rem">${n.details||"-"}</td><td class="c">${n.tot}</td><td class="c"><strong>${m.toFixed(2)}</strong></td><td class="c">${obs}</td><td class="no-p c"><button type="button" class="btn btn-b" data-bulletin="${n.id}">Bulletin</button></td><td class="no-p c">${contactBtns(tel,msg)}</td><td class="no-p c"><button class="btn btn-r" data-dn="${n.id}">X</button></td></tr>`;
     }).join("")||`<tr><td colspan="8" class="c">Aucune note pour ${fc} (${fp}).</td></tr>`;
   }
 
+  function bulletinData(){
+    const cl=$("fnc").value,pr=$("fnp").value;
+    const list=db.notes.filter(n=>(n.annee||"2026-2027")===db.activeYear&&n.cl===cl&&n.pr===pr).sort((a,b)=>mo(b)-mo(a));
+    let prev=null,r=0;
+    return list.map((n,i)=>{const avg=mo(n);if(prev===null||avg!==prev)r=i+1;prev=avg;return {n:n,avg:avg,rank:r,count:list.length,student:db.eleves.find(e=>e.nom===n.el&&e.classe===n.cl&&(e.annee||"2026-2027")===db.activeYear)};});
+  }
+  function bulletEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function bulletCard(x,four){
+    const n=x.n,st=x.student||{},parts=String(n.details||"").split("|").map(v=>v.trim()).filter(Boolean).map(v=>{const m=v.match(/^(.+?):\s*([0-9.,]+)\s*\/\s*([0-9.,]+)/);return m?[m[1],m[2]+"/"+m[3]]:[v,"—"];});
+    const half=Math.ceil(parts.length/2),a=parts.slice(0,half),b=parts.slice(half),rows=Array.from({length:Math.max(a.length,b.length)},(_,i)=>"<tr><td>"+bulletEsc(a[i]?a[i][0]:"")+"</td><td>"+bulletEsc(a[i]?a[i][1]:"")+"</td><td>"+bulletEsc(b[i]?b[i][0]:"")+"</td><td>"+bulletEsc(b[i]?b[i][1]:"")+"</td></tr>").join("");
+    const photo=st.photo?'<img class="photo" src="'+st.photo+'" alt="Photo">':'<div class="photo">PHOTO</div>';
+    return '<article class="bulletin"><header><b>RÉPUBLIQUE DE CÔTE D’IVOIRE<br>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>EPP 2 DE ZÉGATA</b><h3>BULLETIN DE NOTES<br><small>'+bulletEsc(n.pr)+' · '+bulletEsc(n.annee||db.activeYear)+'</small></h3></header><div class="identity">'+photo+'<div><b>'+bulletEsc(n.el)+'</b><br>Classe : '+bulletEsc(n.cl)+'<br>Année : '+bulletEsc(n.annee||db.activeYear)+'</div></div><table><thead><tr><th>MATIÈRE</th><th>NOTE</th><th>MATIÈRE</th><th>NOTE</th></tr></thead><tbody>'+rows+'</tbody></table><div class="results"><span><b>TOTAL</b><br>'+bulletEsc(n.tot||"—")+'</span><span><b>MOYENNE</b><br>'+x.avg.toFixed(2)+'/'+scale(n.cl,n.pr).mx+'</span><span><b>RANG</b><br>'+x.rank+'/'+x.count+'</span><span><b>DÉCISION</b><br>'+(x.avg>=scale(n.cl,n.pr).seuil?"Admis":"Insuffisant")+'</span></div><p><b>Appréciation :</b> ................................................</p><footer><span>Signature du maître</span><span>Signature du directeur</span></footer></article>';
+  }
+  function printBulletins(items,four){
+    if(!items.length)return toast("Aucun bulletin disponible.");
+    const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres pop-up pour imprimer ou enregistrer en PDF.");
+    const cols=four?2:1,height=four?"138mm":"auto",fs=four?"6.5pt":"9pt";
+    const css='@page{size:A4 portrait;margin:7mm}*{box-sizing:border-box}body{font-family:Arial;margin:0;color:#111}.sheet{display:grid;grid-template-columns:repeat('+cols+',1fr);gap:5mm}.bulletin{border:1px solid #333;padding:3mm;height:'+height+';display:flex;flex-direction:column;overflow:hidden;break-inside:avoid}header{display:flex;justify-content:space-between;text-align:center;align-items:center;border-bottom:1px solid #222;font-size:'+fs+'}h3{font-size:'+(four?"9pt":"14pt")+'}.identity{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:'+fs+'} .photo{width:'+(four?"18mm":"27mm")+' ;height:'+(four?"22mm":"34mm")+' ;object-fit:cover;filter:grayscale(1);border:1px solid #333}table{width:100%;border-collapse:collapse;font-size:'+fs+'}th,td{border:1px solid #555;padding:1mm}.results{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #333;margin-top:2mm}.results span{text-align:center;border-right:1px solid #333;padding:1mm;font-size:'+fs+'}footer{display:flex;justify-content:space-between;margin-top:auto;padding-top:3mm;font-size:'+fs+'}p{font-size:'+fs+'}';
+    w.document.open();w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bulletins EPP 2 Zégata</title><style>'+css+'</style></head><body><main class="sheet">'+items.map(x=>bulletCard(x,four)).join("")+'</main><script>window.onload=function(){setTimeout(function(){window.print();},400)};<\/script></body></html>');w.document.close();
+  }
+  $("btn-bulletin-classe").onclick=function(){printBulletins(bulletinData(),true);};
+  $("tn").addEventListener("click",function(e){const b=e.target.closest("[data-bulletin]");if(!b)return;const x=bulletinData().find(v=>String(v.n.id)===String(b.dataset.bulletin));if(x)printBulletins([x],false);});
   /* ABSENCES LIEES AUX PARENTS */
   function fillAbEl(){
     const tp=$("at").value;
