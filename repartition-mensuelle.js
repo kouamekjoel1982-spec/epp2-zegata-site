@@ -15,6 +15,7 @@ function addWeek(){if(rows.length>=5){status("Une répartition peut contenir au 
 function removeWeek(){if(rows.length<=3){status("Une répartition doit contenir au moins 3 semaines.",true);return}rows.pop();renderGrid()}
 function renderGrid(){
  const c=cols(),isCP=isCPClass($("rm-class").value);
+ const effectifField=$("rm-effectif").closest("div");if(effectifField)effectifField.style.display=isCP?"":"none";
  let html='<table class="rm-table"><thead><tr><th class="rm-week">Semaine</th>'+c.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>';
  rows.forEach((r,i)=>{html+='<tr><td><input class="rm-weekname" data-row="'+i+'" data-key="week" value="'+esc(r.week)+'"><input class="rm-date" data-row="'+i+'" data-key="dates" placeholder="Dates de la semaine" value="'+esc(r.dates)+'"></td>'+c.map((_,j)=>'<td><textarea data-row="'+i+'" data-col="'+j+'" aria-label="'+esc(c[j])+' semaine '+(i+1)+'">'+esc(r.cells[j]||"")+'</textarea></td>').join("")+'</tr>'});
  html+='</tbody></table>';
