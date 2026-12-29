@@ -2006,7 +2006,7 @@ header .acts{order:2}
     const salt=rs(),record={tid:String(tid),login,salt,h:hh(salt,code),code,on:true};
     A.users=A.users.filter(x=>String(x.tid)!==String(tid));
     A.users.push(record);sa();return null}
-  const acc=e=>{if(e.id===1)return"<small>Compte directeur</small>";const u=A.users.find(x=>String(x.tid)===String(e.id));
+  const acc=e=>{const role=String(e.fn||"").trim().toLowerCase(),name=String(e.nom||"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");if(role==="directeur"||name==="kouame koffi joel")return"<small>Compte directeur</small>";const u=A.users.find(x=>String(x.tid)===String(e.id));
     return u?`<div><strong>Identifiant :</strong> ${esc(u.login)}</div><div><strong>Code secret :</strong> <span style="font-weight:700;color:#007a49">${esc(u.code||"Non récupérable — utilisez « Changer le code »")}</span></div><br/><button class="btn btn-out" data-ra="${e.id}" title="Définir un nouveau code secret">Changer le code</button> <button class="btn ${u.on?"btn-r":""}" data-ta="${e.id}">${u.on?"Suspendre":"Activer"}</button>`:`<button class="btn btn-out" data-ra="${e.id}">Créer l'accès</button>`};
 
   let EDEN=0;
