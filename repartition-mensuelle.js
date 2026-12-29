@@ -34,10 +34,31 @@ function preview(){const d=collect();$("rm-preview").innerHTML=previewHTML(d);$(
 function printPDF(){preview();document.body.classList.add("rm-printing");window.print();setTimeout(()=>document.body.classList.remove("rm-printing"),1000)}
 function saveDoc(){const d=collect();const i=records.findIndex(x=>x.id===d.id);if(i>=0)records[i]=d;else records.unshift(d);editingId=d.id;save();listRecords()}
 function listRecords(){$("rm-saved").innerHTML=records.length?records.map(r=>'<div class="rm-saved-row"><span><b>'+esc(r.model)+' — '+esc(r.month)+' '+esc(r.year)+'</b><small>'+esc(r.school)+'</small></span><span><button type="button" data-open="'+esc(r.id)+'" class="btn btn-out">Ouvrir</button> <button type="button" data-copy="'+esc(r.id)+'" class="btn btn-out">Dupliquer</button></span></div>').join(""):'<p>Aucune répartition enregistrée.</p>';
- $("rm-saved").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openRecord(b.dataset.open,false));
- $("rm-saved").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>openRecord(b.dataset.copy,true));
+ $("rm-saved").onclick=e=>{
+  const b=e.target.closest("button[data-open],button[data-copy]");
+  if(!b)return;
+  e.preventDefault();
+  const id=b.dataset.open||b.dataset.copy;
+  openRecord(id,!!b.dataset.copy);
+ };
 }
-function openRecord(id,copy){const d=records.find(x=>x.id===id);if(!d)return;editingId=copy?null:d.id;$("rm-class").value=d.model;$("rm-school").value=d.school||"";$("rm-iep").value=d.iep||"";$("rm-dren").value=d.dren||"";$("rm-year").value=d.year||"";$("rm-month").value=d.month||"";$("rm-effectif").value=d.effectif||"";rows=JSON.parse(JSON.stringify(d.rows||blankRows()));renderGrid();$("rm-title").textContent=copy?"Copie à modifier":"Modification d'une répartition";if(copy)status("Copie ouverte : enregistre-la pour créer une nouvelle fiche.");}
+function openRecord(id,copy){
+ const d=records.find(x=>String(x.id)===String(id));
+ if(!d){status("Cette répartition est introuvable dans le stockage local. Enregistre-la à nouveau.",true);return}
+ editingId=copy?null:d.id;
+ $("rm-class").value=d.model;
+ $("rm-school").value=d.school||"";
+ $("rm-iep").value=d.iep||"";
+ $("rm-dren").value=d.dren||"";
+ $("rm-year").value=d.year||"";
+ $("rm-month").value=d.month||"";
+ $("rm-effectif").value=d.effectif||"";
+ rows=JSON.parse(JSON.stringify(d.rows||blankRows()));
+ renderGrid();
+ $("rm-title").textContent=copy?"Copie à modifier":"Modification d'une répartition";
+ status(copy?"Copie ouverte : modifiez-la puis cliquez sur Enregistrer.":"Répartition ouverte : vous pouvez la modifier.");
+ $("rm-module").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function exportWord(){
  const d=collect(),cp=isCPClass(d.model),c=cp?cpCols:cmCols;
  if(!window.docx){status("Le module Word n'est pas disponible. Vérifie la connexion puis réessaie.",true);return}
