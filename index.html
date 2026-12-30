@@ -172,7 +172,7 @@ body.lock #lg{display:flex}
 .doc .ph2{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #009e60;width:105px;height:135px;font-size:10px;color:#6b7280;background-position:center;cursor:pointer;text-align:center;margin:0}
 .doc .cachet{width:200px;height:120px;border:2px dashed #f77f00;display:flex;align-items:flex-end;justify-content:center;font-size:10px;color:#6b7280;padding-bottom:4px}
 .doc .cert td{text-align:left;border:none;border-bottom:1px solid #ddd;font-size:13px;padding:7px}.doc .cert th{width:30%;text-align:left;border:none;border-bottom:1px solid #ddd;font-size:10px;letter-spacing:1px}
-@media print{body.pd #docs .doc{border:none;margin:0;max-width:none;padding:0}body.pd .ph{display:none!important}body.pd .doc .f{border-bottom-color:transparent}body.pd .doc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{body.pd main>section{display:none!important;visibility:hidden!important}body.pd main>section#docs{display:block!important;visibility:visible!important;position:static!important;width:100%!important}body.pd #docs .doc{border:none;margin:0;max-width:none;padding:0}body.pd .ph{display:none!important}body.pd .doc .f{border-bottom-color:transparent}body.pd .doc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .chk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px}.chk label{display:flex;align-items:center;gap:6px;font-weight:normal;font-size:14px}.chk input{width:auto}
 body.is-dir .ens-only{display:none!important}
   .btn-wa,.btn-sms{display:inline-block;padding:5px 8px;border-radius:5px;text-decoration:none;font-size:.75rem;font-weight:700;margin:2px}
