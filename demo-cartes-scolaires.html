@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Démonstration — Cartes scolaires EPP 2 de Zégata</title>
+<style>
+:root{--green:#009e60;--dark:#007a49;--orange:#f77f00}
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#1f2937;font:15px Arial,sans-serif}
+header{background:linear-gradient(110deg,#f77f00,#fff 48%,#009e60);padding:18px;text-align:center;border-bottom:5px solid var(--dark)}
+h1{margin:0;color:#064e3b;font-size:22px}header p{margin:7px 0 0}
+main{max-width:900px;margin:18px auto;padding:0 12px}.notice{background:#fff7df;border:1px solid #e9b949;border-radius:9px;padding:12px;margin-bottom:14px}
+.panel{background:white;border:1px solid #d7dde3;border-radius:10px;padding:14px;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.controls label{display:block;font-weight:bold;font-size:13px;margin-bottom:5px}
+select,button{padding:10px 13px;border-radius:7px;font-size:14px}select{border:1px solid #aeb8c2;background:white}
+button{border:0;background:var(--green);color:white;font-weight:bold;cursor:pointer}button.print{background:#1d4ed8}
+#status{margin:12px 0 0;color:#075b3b;font-weight:bold}
+#pages{display:grid;gap:18px}.sheet{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;width:100%;max-width:760px;aspect-ratio:210/297;margin:auto;background:white;border:1px solid #cbd5e1;padding:7px;box-shadow:0 2px 9px #0001}
+.student-card{position:relative;overflow:hidden;border:1.5px solid #176b4b;border-radius:8px;background:linear-gradient(145deg,#fff 0%,#f7fbf8 58%,#e5eee8 100%);text-align:center;padding:5px 6px 3px;font-family:Arial,sans-serif;font-size:9px;font-weight:700;display:flex;flex-direction:column;align-items:center;box-shadow:inset 2px 2px 4px #fff,inset -3px -3px 6px #b9c9bf,2px 3px 5px #0003}.student-card:before{content:"";position:absolute;top:5mm;left:50%;transform:translateX(-50%);width:5mm;height:5mm;border:1.2mm solid #c8d2cc;border-radius:50%;background:#fff;box-shadow:inset 0 1px 2px #0002,0 1px 2px #0002;z-index:2}.student-card .card-band{margin-top:11mm}
+.card-band{width:calc(100% + 12px);margin:-5px -6px 4px;padding:5px 2px 3px;background:linear-gradient(100deg,#f77f00 0 33%,#fff 33% 66%,#009e60 66%);font-size:6px;color:#17251e;box-shadow:0 2px 4px #0002,inset 0 1px 2px #fff}
+.card-band span{display:block;font-size:5px}.school-name{font-size:10px;font-weight:bold;color:#075b3b}.card-title{font-size:8px;font-weight:bold;margin:3px 0 2px}
+.avatar{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff8,var(--tone) 48%,#593b31 120%);border:3px solid #fff;display:grid;place-items:center;margin:2px auto 4px;box-shadow:0 3px 6px #0004,inset 1px 2px 4px #fff8}.avatar span{font-size:16px;color:white;font-weight:bold;text-shadow:1px 2px 2px #0006}
+.student-fields{width:100%;text-align:left;padding:0 3px;line-height:1.5;font-size:10px;font-weight:800;color:#17251e}.student-fields p{margin:2.5px 0;border-bottom:1px dotted #c6d2ca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.student-fields p b{font-weight:900;color:#075b3b}
+.card-footer{width:100%;margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:4px;padding:3px 2px 0}
+.qr-wrap{flex:0 0 42%;display:flex;align-items:center;justify-content:flex-start;gap:3px;text-align:left}
+.qr{width:56px;height:56px;flex:0 0 56px}
+.qr img,.qr canvas{width:56px!important;height:56px!important}
+.qr-wrap small{font-size:5px;max-width:30px}
+.signature{flex:1;min-width:0;height:48px;border-top:1px solid #aab7ae;display:flex;align-items:flex-end;justify-content:center;padding:0 2px 3px;font-size:7px;font-weight:700;color:#263b30;text-align:center}
+.signature span{display:inline-block;width:100%;border-bottom:1px solid #52665a;text-align:center;padding-bottom:2px}.qr-wrap{margin-top:0;display:flex;align-items:center;justify-content:flex-start;gap:3px;text-align:left;flex:0 0 42%}.qr{width:56px;height:56px;flex:0 0 56px}.qr img,.qr canvas{width:56px!important;height:56px!important}.qr-wrap small{font-size:5px;max-width:30px}.year{font-weight:bold;font-size:7px;color:#075b3b;margin:2px 0 1px;text-shadow:0 1px 1px #fff}
+small{color:#52606d}
+@media print{*{box-sizing:border-box!important}html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}header,.notice,.controls,#status,main > .panel:first-of-type,.panel h2,.panel > p{display:none!important}main{display:block!important;width:210mm!important;max-width:none!important;margin:0!important;padding:0!important}.panel{display:block!important;width:210mm!important;border:0!important;padding:0!important;margin:0!important}.panel:first-of-type{display:none!important}#pages{display:block!important;width:210mm!important;margin:0!important;padding:0!important}.sheet{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;width:200mm!important;height:287mm!important;max-width:none!important;min-height:287mm!important;max-height:287mm!important;aspect-ratio:auto!important;border:0!important;box-shadow:none!important;margin:5mm auto!important;padding:1.5mm!important;gap:1mm!important;overflow:hidden!important;page-break-after:always!important;break-after:page!important;page-break-inside:avoid!important;break-inside:avoid!important}.student-card{min-width:0!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow:hidden!important;padding:2.5mm 1.5mm 1mm!important}.student-card:before{top:3mm!important;width:4mm!important;height:4mm!important;border-width:1mm!important}.student-card .card-band{margin-top:9mm!important}.student-fields{font-size:8.5px!important;line-height:1.45!important;font-weight:800!important}.student-fields p{margin:1.5px 0!important}.card-footer{gap:2px!important;padding-top:1mm!important}.signature{height:38px!important}.qr{width:48px!important;height:48px!important;flex-basis:48px!important}.qr img,.qr canvas{width:48px!important;height:48px!important}.avatar{width:42px!important;height:42px!important}.year{font-size:6px!important;margin-top:1px!important}.sheet:last-child{page-break-after:auto!important;break-after:auto!important}}@page{size:A4 portrait;margin:0!important}
+</style></head><body>
+<header><h1>EPP 2 DE ZÉGATA — CARTES SCOLAIRES</h1><p>Année scolaire 2026-2027 · Démonstration visuelle</p></header>
+<main>
+<div class="notice"><strong>MODE DÉMONSTRATION — DONNÉES FICTIVES</strong><br>Cette page est indépendante de l’application et de Supabase. Elle n’accède à aucun dossier d’élève, ne crée aucun vrai QR code et n’enregistre aucune donnée. Les noms, photos et codes QR affichés sont inventés et ne doivent pas être utilisés.</div>
+<section class="panel"><h2>Préparer l’aperçu</h2>
+<div class="controls"><div><label for="classe">Classe</label><select id="classe"><option value="">Toutes les classes</option><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select></div>
+<button id="generate">Générer les cartes fictives</button><button id="print" class="print" disabled>Imprimer / Enregistrer en PDF</button></div>
+<p id="status" role="status">Choisissez une classe ou toutes les classes, puis cliquez sur « Générer les cartes fictives ».</p>
+<p><small>Une feuille A4 contient 9 cartes (3 × 3), sur le modèle original fourni.</small></p></section>
+<section class="panel"><h2>Aperçu des feuilles A4</h2><div id="pages"><p>Aucune feuille générée.</p></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const students=[
+{nom:"KOUASSI Aïcha",ddn:"12/03/2018",classe:"CP1",mat:"DEMO-001",parent:"00 00 00 01",tone:"#e8b08d"},
+{nom:"YAO Michel",ddn:"04/07/2017",classe:"CP1",mat:"DEMO-002",parent:"00 00 00 02",tone:"#8e5b43"},
+{nom:"KOFFI Grâce",ddn:"19/11/2017",classe:"CP1",mat:"DEMO-003",parent:"00 00 00 03",tone:"#c98762"},
+{nom:"TRAORÉ Ibrahim",ddn:"08/02/2016",classe:"CP2",mat:"DEMO-004",parent:"00 00 00 04",tone:"#704632"},
+{nom:"KONÉ Mariam",ddn:"21/09/2016",classe:"CE1",mat:"DEMO-005",parent:"00 00 00 05",tone:"#9b654c"},
+{nom:"N’GUESSAN Paul",ddn:"15/01/2015",classe:"CE2",mat:"DEMO-006",parent:"00 00 00 06",tone:"#b87855"},
+{nom:"BLEU Esther",ddn:"30/05/2014",classe:"CM1",mat:"DEMO-007",parent:"00 00 00 07",tone:"#81513d"},
+{nom:"DIABATÉ Ali",ddn:"11/12/2013",classe:"CM2",mat:"DEMO-008",parent:"00 00 00 08",tone:"#a96e50"},
+{nom:"ADJOUA Rose",ddn:"02/04/2014",classe:"CM1",mat:"DEMO-009",parent:"00 00 00 09",tone:"#d09a77"}
+];
+function avatar(s){const initials=s.nom.split(/\\s+/).slice(0,2).map(x=>x[0]).join("");return '<div class="avatar" style="--tone:'+s.tone+'"><span>'+initials+'</span></div>'}
+function makeCard(s){
+const parts=s.nom.trim().split(/\\s+/),last=parts.shift()||"",first=parts.join(" ");
+const el=document.createElement("article");el.className="student-card";
+el.innerHTML='<div class="card-band"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><span>Union – Discipline – Travail</span></div><div class="school-name">EPP 2 DE ZÉGATA</div><div class="card-title">CARTE SCOLAIRE</div>'+avatar(s)+'<div class="student-fields"><p><b>Nom :</b> '+last+'</p><p><b>Prénoms :</b> '+first+'</p><p><b>Date de naissance :</b> '+s.ddn+'</p><p><b>Classe :</b> '+s.classe+'</p><p><b>Matricule :</b> '+s.mat+'</p><p><b>Contact parent :</b> '+s.parent+'</p></div><div class="card-footer"><div class="qr-wrap"><div class="qr"></div><small>QR DE DÉMONSTRATION</small></div><div class="signature"><span>Signature du Directeur</span></div></div><div class="year">ANNÉE SCOLAIRE 2026–2027</div>';
+const qr=el.querySelector(".qr");
+if(window.QRCode){new QRCode(qr,{text:"DEMO-FICTIF-NE-PAS-UTILISER-"+s.mat,width:76,height:76,colorDark:"#102820",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});}else{qr.textContent="QR indisponible"}
+return el;
+}
+function generate(){
+const cl=document.getElementById("classe").value;
+const list=students.filter(s=>!cl||s.classe===cl);
+const wrap=document.getElementById("pages");wrap.innerHTML="";
+if(!window.QRCode){document.getElementById("status").textContent="La bibliothèque QR n’est pas chargée. Vérifiez la connexion Internet.";return}
+for(let i=0;i<list.length;i+=9){const sheet=document.createElement("div");sheet.className="sheet";list.slice(i,i+9).forEach(s=>sheet.appendChild(makeCard(s)));wrap.appendChild(sheet)}
+document.getElementById("print").disabled=list.length===0;
+document.getElementById("status").textContent=list.length+" carte(s) fictive(s) préparée(s) sur "+Math.ceil(list.length/9)+" feuille(s) A4.";
+}
+document.getElementById("generate").addEventListener("click",generate);
+document.getElementById("print").addEventListener("click",()=>window.print());
+</script></body></html>
