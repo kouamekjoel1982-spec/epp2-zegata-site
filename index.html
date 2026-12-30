@@ -2745,18 +2745,20 @@ $("ds-date").onchange=dsUpdate;
         ctx.shadowColor="rgba(0,0,0,.16)";ctx.shadowBlur=9;ctx.shadowOffsetX=2;ctx.shadowOffsetY=4;
         const grad=ctx.createLinearGradient(x,y,x+cw,y+ch);grad.addColorStop(0,"#fff");grad.addColorStop(.58,"#f7fbf8");grad.addColorStop(1,"#e6efe9");
         rr(x,y,cw,ch,18,grad,"#176b4b");ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
-        const bandY=y+2,bandH=34;ctx.save();ctx.beginPath();ctx.roundRect(x+2,bandY,cw-4,bandH,10);ctx.clip();
+        // Réserve supérieure pour le cordon du badge : trou renforcé et espace libre.
+        ctx.save();ctx.shadowColor="rgba(0,0,0,.18)";ctx.shadowBlur=3;ctx.beginPath();ctx.arc(x+cw/2,y+17,11,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.shadowColor="transparent";ctx.lineWidth=4;ctx.strokeStyle="#c8d2cc";ctx.stroke();ctx.restore();
+        const bandY=y+39,bandH=34;ctx.save();ctx.beginPath();ctx.roundRect(x+2,bandY,cw-4,bandH,10);ctx.clip();
         ctx.fillStyle="#f77f00";ctx.fillRect(x+2,bandY,cw/3,bandH);ctx.fillStyle="#fff";ctx.fillRect(x+2+cw/3,bandY,cw/3,bandH);ctx.fillStyle="#009e60";ctx.fillRect(x+2+2*cw/3,bandY,cw/3,bandH);ctx.restore();
-        ctx.textAlign="center";ctx.fillStyle="#17251e";ctx.font="700 12px Arial";ctx.fillText("RÉPUBLIQUE DE CÔTE D’IVOIRE",x+cw/2,y+17);ctx.font="600 10px Arial";ctx.fillText("Union – Discipline – Travail",x+cw/2,y+29);
-        ctx.fillStyle="#075b3b";ctx.font="800 24px Arial";ctx.fillText("EPP 2 DE ZÉGATA",x+cw/2,y+70);ctx.fillStyle="#17251e";ctx.font="700 18px Arial";ctx.fillText("CARTE SCOLAIRE",x+cw/2,y+96);
-        const photo=await cardImage(e.photo),cx=x+cw/2,cy=y+164,rad=49;
+        ctx.textAlign="center";ctx.fillStyle="#17251e";ctx.font="700 12px Arial";ctx.fillText("RÉPUBLIQUE DE CÔTE D’IVOIRE",x+cw/2,y+54);ctx.font="600 10px Arial";ctx.fillText("Union – Discipline – Travail",x+cw/2,y+66);
+        ctx.fillStyle="#075b3b";ctx.font="800 24px Arial";ctx.fillText("EPP 2 DE ZÉGATA",x+cw/2,y+107);ctx.fillStyle="#17251e";ctx.font="700 18px Arial";ctx.fillText("CARTE SCOLAIRE",x+cw/2,y+132);
+        const photo=await cardImage(e.photo),cx=x+cw/2,cy=y+190,rad=45;
         ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=10;ctx.beginPath();ctx.arc(cx,cy,rad+5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.restore();
         ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip();
         if(photo){const sc=Math.max((rad*2)/photo.width,(rad*2)/photo.height),pw=photo.width*sc,ph=photo.height*sc;ctx.drawImage(photo,cx-pw/2,cy-ph/2,pw,ph)}
         else{const tones=["#e8b08d","#8e5b43","#c98762","#704632","#9b654c","#b87855","#81513d","#a96e50","#d09a77"],tone=tones[i%tones.length];const g=ctx.createRadialGradient(cx-20,cy-25,5,cx,cy,rad);g.addColorStop(0,"#fff");g.addColorStop(.25,tone);g.addColorStop(1,"#593b31");ctx.fillStyle=g;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);const initials=String(e.nom||"É").trim().split(/\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase();ctx.fillStyle="#fff";ctx.font="800 30px Arial";ctx.textAlign="center";ctx.fillText(initials,cx,cy+10)}
         ctx.restore();ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,rad+2,0,Math.PI*2);ctx.stroke();
         const parts=String(e.nom||"").trim().split(/\s+/),surname=parts.shift()||"",given=parts.join(" ");
-        const fx=x+30,fw=cw-60,fy=y+246,step=31,fields=[["NOM",surname],["PRÉNOMS",given],["DATE DE NAISSANCE",e.ddn||""],["CLASSE",e.classe||""],["MATRICULE",e.mat||""],["CONTACT PARENT",e.parent||""]];
+        const fx=x+30,fw=cw-60,fy=y+255,step=27,fields=[["NOM",surname],["PRÉNOMS",given],["DATE DE NAISSANCE",e.ddn||""],["CLASSE",e.classe||""],["MATRICULE",e.mat||""],["CONTACT PARENT",e.parent||""]];
         ctx.textAlign="left";fields.forEach((a,j)=>{const yy=fy+j*step;ctx.fillStyle="#d4dfd8";ctx.fillRect(fx,yy+8,fw,1);ctx.fillStyle="#075b3b";ctx.font="700 12px Arial";ctx.fillText(a[0]+" :",fx,yy);fit(a[1],fx+128,yy,fw-130,15,10)});
         const footY=y+ch-142,qr=e.qrToken?cardQrCanvas(e.qrUrl||qbase+"?t="+encodeURIComponent(e.qrToken)):null;
         if(qr){ctx.fillStyle="#fff";ctx.fillRect(fx,footY-2,100,100);ctx.drawImage(qr,fx+2,footY,96,96)}
