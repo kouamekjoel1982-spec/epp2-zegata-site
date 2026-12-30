@@ -677,7 +677,23 @@ body.is-dir .ens-only{display:none!important}
     </div>
   </section>
 
-  <section id="ponctualite" class="sec dir">
+  <section id="ponctualite" class="sec">
+    <div class="card no-p" id="po-teacher-card">
+      <h2>Soumettre ma ponctualité au Directeur</h2>
+      <p>L’enseignant renseigne ses heures constatées à distance. Le pointage reste en attente jusqu’à validation du Directeur, qui fixe les horaires réglementaires avant validation.</p>
+      <div class="grid">
+        <div><label>Date *</label><input type="date" id="pt-date"/></div>
+        <div><label>Période *</label><select id="pt-period"><option value="matin">Matin</option><option value="apresmidi">Après-midi</option></select></div>
+        <div><label>Heure d’arrivée constatée *</label><input type="time" id="pt-arrival"/></div>
+        <div><label>Heure de départ constatée</label><input type="time" id="pt-depart"/></div>
+        <div style="grid-column:1/-1"><label>Observation / justification</label><textarea id="pt-note" rows="2"></textarea></div>
+      </div>
+      <button type="button" id="pt-submit" class="btn">Soumettre au Directeur</button>
+    </div>
+    <div class="card" id="po-pending-card">
+      <h2>Soumissions des enseignants à valider par le Directeur</h2>
+      <div class="tw"><table><thead><tr><th>Date</th><th>Enseignant</th><th>Période</th><th>Arrivée constatée</th><th>Départ constaté</th><th>Observation</th><th>Statut</th><th class="no-p">Décision</th></tr></thead><tbody id="po-pending-table"></tbody></table></div>
+    </div>
     <div class="card no-p">
       <h2>REGISTRE DE PONCTUALITÉ</h2>
       <div class="grid">
@@ -2418,9 +2434,23 @@ $("vi-save").onclick=()=>{ensureRegisters();const date=$("vi-date").value,nom=$(
     $("po-total").textContent=rows.length;
     $("po-on").textContent=rows.filter(x=>Number(x.retard)===0).length;
     $("po-retards").textContent=rows.filter(x=>Number(x.retard)>0).length;
-    $("po-table").innerHTML=rows.map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.nom||"")}</td><td>${esc(x.fonction||"")}</td><td>${esc(x.prevue||"")}</td><td>${esc(x.arrivee||"—")}</td><td>${esc(x.departPrevue||"—")}</td><td>${esc(x.depart||"—")}</td><td>${Number(x.retard)>0?x.retard+" min":"À l’heure"}</td><td>${esc(x.motif||"—")}</td><td class="no-p"><button class="btn btn-r" data-po-del="${x.id}">Supprimer</button></td></tr>`).join("")||'<tr><td colspan="10" class="c">Aucun pointage enregistré.</td></tr>';
+    $("po-table").innerHTML=rows.filter(x=>x.statut!=="En attente de validation").map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.nom||"")}</td><td>${esc(x.fonction||"")}</td><td>${esc(x.prevue||"")}</td><td>${esc(x.arrivee||"—")}</td><td>${esc(x.departPrevue||"—")}</td><td>${esc(x.depart||"—")}</td><td>${Number(x.retard)>0?x.retard+" min":"À l’heure"}</td><td>${esc(x.motif||"—")}</td><td class="no-p"><button class="btn btn-r" data-po-del="${x.id}">Supprimer</button></td></tr>`).join("")||'<tr><td colspan="10" class="c">Aucun pointage validé.</td></tr>';
+    const pending=(db.ponctualites||[]).filter(x=>x.statut==="En attente de validation"&&x.annee===db.activeYear);
+    $("po-pending-card").style.display=isDir()?"block":"none";
+    $("po-pending-table").innerHTML=isDir()?pending.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.nom)}</td><td>${esc(x.periode)}</td><td>${esc(x.arrivee)}</td><td>${esc(x.depart||"—")}</td><td>${esc(x.motif||"—")}</td><td>En attente</td><td class="no-p"><button class="btn" data-po-validate="${x.id}">Valider avec horaires officiels</button> <button class="btn btn-r" data-po-reject="${x.id}">Refuser</button></td></tr>`).join("")||'<tr><td colspan="8" class="c">Aucune soumission en attente.</td></tr>':"";
   }
   // Les commandes restent actives après connexion directeur. La rubrique est masquée aux enseignants et po-save vérifie isDir().
+  $("pt-date").value=new Date().toISOString().slice(0,10);
+  $("pt-submit").onclick=()=>{
+    if(isDir())return toast("Le Directeur renseigne prioritairement le registre officiel ci-dessous.");
+    const tid=cloudTeacher?.id||S()?.tid,teacher=(db.enseignants||[]).find(e=>String(e.id)===String(tid));
+    if(!teacher)return toast("Votre fiche enseignant n’est pas reliée à votre session.");
+    const date=$("pt-date").value,periode=$("pt-period").value,arrivee=$("pt-arrival").value,depart=$("pt-depart").value;
+    if(!date||!arrivee)return toast("Renseignez la date et l’heure d’arrivée.");
+    if((db.ponctualites||[]).some(x=>String(x.personneId)===String(teacher.id)&&x.date===date&&x.periode===periode))return toast("Une soumission existe déjà pour cette date et cette période.");
+    db.ponctualites.push({id:Date.now(),annee:db.activeYear,date,personneId:teacher.id,nom:teacher.nom,fonction:"Enseignant(e)",periode,arrivee,depart,motif:$("pt-note").value.trim(),statut:"En attente de validation",soumisPar:"enseignant",prevue:"",departPrevue:"",retard:null});
+    $("pt-arrival").value="";$("pt-depart").value="";$("pt-note").value="";save();poRender();toast("Soumission transmise au Directeur.");
+  };
   $("po-personne").onchange=poSetFunction;
   $("po-fonction").onchange=()=>{poStatus()};
   $("po-prevue").onchange=poStatus;
@@ -2452,6 +2482,17 @@ $("vi-save").onclick=()=>{ensureRegisters();const date=$("vi-date").value,nom=$(
     $("po-arrivee").value="";$("po-depart").value="";$("po-motif").value="";$("po-motif").required=false;$("po-motif-label").textContent="Motif du retard / observation";poStatus();save();poRender();toast("Présence enregistrée");
   };
   $("po-reset").onclick=()=>{["po-arrivee","po-depart","po-motif"].forEach(id=>$(id).value="");poStatus()};
+  $("po-pending-table").onclick=e=>{
+    if(!isDir())return;
+    const v=e.target.closest("[data-po-validate]"),r=e.target.closest("[data-po-reject]");
+    if(v){const x=db.ponctualites.find(z=>String(z.id)===v.dataset.poValidate);if(!x)return;
+      const prev=prompt("Heure d’arrivée réglementaire officielle (HH:MM) :",x.periode==="apresmidi"?"13:45":"07:30");if(!prev)return;
+      const dep=prompt("Heure de départ réglementaire officielle (HH:MM) :",x.periode==="apresmidi"?"17:00":"12:15");if(!dep)return;
+      if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(prev)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(dep))return toast("Format horaire invalide (HH:MM).");
+      const [ph,pm]=prev.split(":").map(Number),[ah,am]=x.arrivee.split(":").map(Number);x.prevue=prev;x.departPrevue=dep;x.retard=Math.max(0,ah*60+am-(ph*60+pm));x.statut="Validé par le Directeur";x.validePar="Directeur";x.valideLe=new Date().toISOString();save();poRender();return toast("Ponctualité validée avec les horaires officiels.");
+    }
+    if(r){const x=db.ponctualites.find(z=>String(z.id)===r.dataset.poReject);if(!x)return;x.statut="Refusé par le Directeur";save();poRender();toast("Soumission refusée.");}
+  };
   $("po-table").onclick=e=>{const b=e.target.closest("[data-po-del]");if(!b)return;if(!confirmDelete("Vous allez supprimer cet enregistrement de ponctualité."))return;moveToTrash("ponctualites",b.dataset.poDel,"Pointage de ponctualité");save();poRender()};
   $("po-print").onclick=()=>printRegisterSection("ponctualite","Registre de ponctualité");
 
