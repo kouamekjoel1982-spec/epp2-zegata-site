@@ -1560,6 +1560,10 @@ document.addEventListener("DOMContentLoaded",function(){
     const effectif=db.eleves.filter(e=>e.classe===n.cl&&(e.annee||"2026-2027")===(n.annee||db.activeYear)).length;
     const sexe=st.sexe||"—",ddn=st.ddn||st.dateNaissance||"—";
     const dec=x.avg>=scale(n.cl,n.pr).seuil?"Admis(e)":"Non admis(e)";
+    const abs=db.absences.filter(z=>z.tp==="Élève"&&z.nom===n.el&&z.cl===n.cl&&(z.annee||"2026-2027")===(n.annee||db.activeYear));
+    const demiAbs=abs.reduce((s,z)=>s+(Number(z.dj)||(z.per&&z.per!=="J"?1:2)),0);
+    const joursAbs=Math.floor(demiAbs/2)+(demiAbs%2?0.5:0);
+    const absLabel=demiAbs+" demi-journée(s) — "+joursAbs+" journée(s) équivalente(s)";
     return '<article class="bulletin">'+
       '<div class="topline"><div class="ministry"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><br><strong>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABHÉTISATION</strong><br><span>INSPECTION DE L’ENSEIGNEMENT PRIMAIRE DE BOUAFLÉ CENTRE</span><div class="school-name">EPP 2 DE ZÉGATA</div><div class="school-year">Année scolaire : '+bulletEsc(n.annee||db.activeYear)+'</div></div><div class="edu-mark">ÉDUCATION<br>POUR TOUS</div></div>'+
       '<div class="title-band"><h2>BULLETIN DE NOTES</h2><span>'+bulletEsc(n.pr)+'</span></div>'+
@@ -1567,6 +1571,7 @@ document.addEventListener("DOMContentLoaded",function(){
       '<table class="marks"><thead><tr><th>N°</th><th>MATIÈRES</th><th>NOTE /10</th><th>N°</th><th>MATIÈRES</th><th>NOTE /10</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="summary"><div><b>TOTAL DES NOTES</b><strong>'+bulletEsc(n.tot||"—")+'</strong></div><div class="average"><b>MOYENNE GÉNÉRALE</b><strong>'+x.avg.toFixed(2)+' / 10</strong></div><div><b>RANG</b><strong>'+x.rank+'e / '+x.count+'</strong></div><div><b>DÉCISION</b><strong>'+dec+'</strong></div></div>'+
       '<div class="appreciation"><b>Appréciation :</b><strong>'+bulletEsc((n.cl==="CM2"?(x.avg<10?"Insuffisant":x.avg<11?"Passable":x.avg<14?"Assez bien":x.avg<17?"Bien":x.avg<19?"Très bien":"Excellent"):(x.avg<5?"Insuffisant":x.avg<6?"Passable":x.avg<8?"Assez bien":x.avg<10?"Bien":"Excellent")))+'</strong></div>'+
+      '<div class="appreciation"><b>Assiduité — année scolaire :</b><strong>'+bulletEsc(absLabel)+'</strong></div>'+
       '<div class="signatures"><div><b>Le Maître de la Classe</b><span class="sign-space"></span><strong>Nom et signature</strong></div><div><b>Le Directeur</b><span class="sign-space"></span><strong>KOUAME KOFFI Joel</strong></div></div>'+
       '<div class="date-line">Fait à Zégata, le ................................</div></article>';
   }
