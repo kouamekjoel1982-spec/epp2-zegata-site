@@ -2751,6 +2751,8 @@ $("ds-date").onchange=dsUpdate;
       const list=(db.eleves||[]).filter(e=>(e.annee||"2026-2027")==="2026-2027"&&(!cl||e.classe===cl)&&(!myCl()||e.classe===myCl())).sort((a,b)=>(a.classe||"").localeCompare(b.classe||"")||(a.nom||"").localeCompare(b.nom||"","fr"));
       if(!list.length){status.textContent="Aucun élève trouvé pour cette sélection.";return;}
       if(!window.pdfjsLib||!window.QRCode){status.textContent="Le moteur PDF ou QR n’est pas chargé. Vérifiez Internet puis rechargez l’application.";return;}
+      const missingQr=list.filter(e=>!e.qrToken);
+      if(missingQr.length&&!confirm("Attention : "+missingQr.length+" élève(s) n’ont pas encore de QR Code actif. Continuer créera un QR Code sécurisé pour chacun et enregistrera ces nouveaux codes. Voulez-vous continuer ?"))return;
       status.textContent="Vérification des QR Codes et préparation des cartes…";
       try{
         for(let i=0;i<list.length;i++){if(!list[i].qrToken){status.textContent="Création du QR Code sécurisé : "+(i+1)+" / "+list.length;await qRegister(list[i]);}}
