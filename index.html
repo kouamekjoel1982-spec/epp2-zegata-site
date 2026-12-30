@@ -2790,7 +2790,17 @@ $("ds-date").onchange=dsUpdate;
       }catch(err){console.error("Cartes scolaires",err);status.textContent="Génération impossible : "+(err?.message||String(err));}
     }
     qid("cards-generate")?.addEventListener("click",cardGenerate);
-    qid("cards-print")?.addEventListener("click",()=>{if(!qid("cards-pages")?.querySelector("canvas"))return;document.body.classList.add("print-school-cards");const done=()=>{document.body.classList.remove("print-school-cards");window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),150)});
+    qid("cards-print")?.addEventListener("click",()=>{
+      const sheets=[...qid("cards-pages")?.querySelectorAll("canvas")||[]];
+      if(!sheets.length)return;
+      const w=window.open("","_blank");
+      if(!w){status.textContent="Autorisez les fenêtres contextuelles pour imprimer les cartes.";return;}
+      const images=sheets.map(c=>'<img src="'+c.toDataURL("image/png")+'" alt="Planche de cartes scolaires">').join("");
+      w.document.open();
+      w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Cartes scolaires — EPP 2 DE ZÉGATA</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;width:210mm;background:#fff}img{display:block;width:210mm;height:297mm;object-fit:fill;margin:0;padding:0;page-break-after:always;break-after:page}img:last-child{page-break-after:auto;break-after:auto}@media print{html,body{margin:0!important;padding:0!important}}</style></head><body>'+images+'</body></html>');
+      w.document.close();
+      w.onload=()=>setTimeout(()=>{w.focus();w.print();},500);
+    });
     document.querySelector('#nav button[data-t="cartesscolaires"]')?.addEventListener("click",()=>{qid("cards-year").value="2026-2027";});
 
     qFill();qRender();
