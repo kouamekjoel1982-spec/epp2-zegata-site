@@ -414,7 +414,7 @@ body.is-dir .ens-only{display:none!important}
     <div class="card">
       <h2>Recherche & Liste des Élèves</h2>
       <div class="bar no-p">
-        <input type="text" id="qe" placeholder="Nom ou matricule..." style="max-width:220px"/>
+        <input type="text" id="qe" placeholder="Nom, prénom, nom et prénoms ou matricule..." style="max-width:220px"/>
         <select id="fy" style="max-width:165px"></select>
         <select id="fc" style="max-width:150px"><option value="">Toutes classes</option><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select>
         <select id="fs" style="max-width:125px"><option value="">Tous sexes</option><option value="G">Garçons</option><option value="F">Filles</option></select>
@@ -1473,8 +1473,12 @@ document.addEventListener("DOMContentLoaded",function(){
     if(ok){const d=db.demRetrait.find(x=>x.id===+ok.dataset.ok);if(d){const o=db.eleves.find(a=>a.id===d.eid);if(o)db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==d.eid);db.demRetrait=db.demRetrait.filter(x=>x.id!==d.id);persist();toast("Élève retiré")}}
     else if(no){db.demRetrait=db.demRetrait.filter(x=>x.id!==+no.dataset.no);persist();toast("Demande refusée")}};
   function renderE(){
-    const q=$("qe").value.toLowerCase(),c=myCl(),fy=isDir()?$("fy").value:db.activeYear,fc=isDir()?$("fc").value:c,fs=$("fs").value;
-    const l=db.eleves.filter(e=>(!fy||(e.annee||"2026-2027")===fy)&&(!fc||e.classe===fc)&&(!c||e.classe===c)&&(!fs||e.sexe===fs)&&(e.nom.toLowerCase().includes(q)||(e.mat||"").toLowerCase().includes(q)));
+    const q=$("qe").value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,""),c=myCl(),fy=isDir()?$("fy").value:db.activeYear,fc=isDir()?$("fc").value:c,fs=$("fs").value;
+    const l=db.eleves.filter(e=>{
+      const identity=[e.nom,e.prenom,e.prenoms,e.nomFamille,e.nom_famille,e.mat,e.matricule].filter(Boolean).join(" ").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+      const match=!q||q.split(/\s+/).every(part=>identity.includes(part));
+      return (!fy||(e.annee||"2026-2027")===fy)&&(!fc||e.classe===fc)&&(!c||e.classe===c)&&(!fs||e.sexe===fs)&&match;
+    });
     $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-dl="${e.id}">X</button>`:(db.demRetrait.some(x=>x.eid===e.id)?"<small>Retrait demandé</small>":`<button class="btn btn-r" data-dl="${e.id}">Demander retrait</button>`)}</td></tr>`).join("")||`<tr><td colspan="12" class="c">Aucun élève.</td></tr>`;
   }
 
