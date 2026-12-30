@@ -343,6 +343,7 @@ body.is-dir .ens-only{display:none!important}
   <button type="button" class="dir" data-t="semaine">Maître / Maîtresse de semaine</button>
   <button type="button" class="dir" data-t="ponctualite">Ponctualité du personnel</button>
   <button type="button" data-t="reunions">Réunions & comptes rendus</button>
+  <button type="button" data-t="activitesextra">Activités extrascolaires</button>
   <button type="button" data-t="annonces">Annonces / Informations</button>
   <button type="button" class="dir" data-t="visites">Visites pédagogiques</button>
   <button type="button" data-t="distribution">Distribution manuels / kits</button>
@@ -561,6 +562,25 @@ body.is-dir .ens-only{display:none!important}
       <h2>Personnel Enseignant (<span class="yl"></span>)</h2>
       <div class="tw"><table><thead><tr><th>N°</th><th>Photo</th><th>Matricule</th><th>Nom</th><th class="c">Sexe</th><th>Fonction</th><th class="c">Classe</th><th>Tél</th><th>Date de naissance</th><th>Lieu de naissance</th><th>Sous-préfecture de naissance</th><th>Date entrée FP</th><th>N° entrée FP</th><th>DRENA</th><th>IEPP</th><th>École</th><th>Gmail</th><th class="no-p">Identifiant et code secret</th><th class="no-p c">Action</th></tr></thead><tbody id="ten"></tbody></table></div>
     </div>
+  </section>
+
+  <section id="activitesextra" class="sec">
+    <div class="card">
+      <h2>Suivi des activités extrascolaires</h2>
+      <p>Planning, activités prévues, compte rendu, résultats et appréciation de la Direction.</p>
+      <div class="grid">
+        <div><label>Année scolaire</label><select id="ax-year"></select></div>
+        <div><label>Activité / club *</label><select id="ax-activity"><option value="">Choisir une activité</option><option>Club hygiène et environnement</option><option>Club santé</option><option>Coopérative scolaire</option><option>Club sport</option><option>Club art et culture</option><option>Bibliothèque</option><option>Cantine scolaire</option><option>Autre activité</option></select></div>
+        <div><label>Date prévue</label><input type="date" id="ax-date"/></div>
+        <div><label>Horaire / fréquence</label><input type="text" id="ax-time" placeholder="Ex. chaque jeudi, 10 h à 11 h"/></div>
+        <div style="grid-column:1/-1"><label>Activités prévues</label><textarea id="ax-planned" rows="3"></textarea></div>
+        <div style="grid-column:1/-1"><label>Activités menées / compte rendu</label><textarea id="ax-done" rows="3"></textarea></div>
+        <div style="grid-column:1/-1"><label>Résultats obtenus</label><textarea id="ax-results" rows="3"></textarea></div>
+        <div id="ax-director-box" style="grid-column:1/-1;display:none"><label>Appréciation et recommandations du Directeur</label><textarea id="ax-appreciation" rows="3"></textarea></div>
+      </div>
+      <div class="bar"><button type="button" class="btn" id="ax-save">Enregistrer le rapport</button><button type="button" class="btn btn-out" id="ax-reset">Effacer le formulaire</button></div>
+    </div>
+    <div class="card"><h2>Rapports des activités</h2><div class="tw"><table><thead><tr><th>Année</th><th>Enseignant</th><th>Activité</th><th>Date prévue</th><th>Activités menées</th><th>Résultats</th><th>Appréciation du Directeur</th><th class="no-p">Action</th></tr></thead><tbody id="ax-list"></tbody></table></div></div>
   </section>
 
   <section id="semaine" class="sec dir">
@@ -1334,6 +1354,20 @@ document.addEventListener("DOMContentLoaded",function(){
   $("ay").onchange=e=>{db.activeYear=e.target.value;persist();poFillPeople();poRender()};
 
   $("nav").onclick=e=>{const b=e.target.closest("button[data-t]");if(!b)return;document.querySelectorAll(".sec").forEach(s=>s.classList.remove("active"));document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));$(b.dataset.t).classList.add("active");b.classList.add("active");if(b.dataset.t==="notes")buildNF();if(b.dataset.t==="absences")fillAbEl();if(b.dataset.t==="cotisations")renderFees();if(b.dataset.t==="corbeille")renderTrash();if(["semaine","reunions","visites"].includes(b.dataset.t))renderRegisters();if(b.dataset.t==="distribution")initDistribution();if(b.dataset.t==="annonces")renderAnnonces();if(b.dataset.t==="ponctualite"&&isDir()){poFillPeople();poRender();["po-date","po-personne","po-fonction","po-periode","po-prevue","po-arrivee","po-depart-prevue","po-depart","po-motif","po-save","po-reset","po-refresh"].forEach(id=>{const el=$(id);if(el)el.disabled=false;});}if(b.dataset.t==="registreappel")renderVirtualTools();if(b.dataset.t==="preparation"){prReset();prRender();}};
+
+  // Suivi des activités extrascolaires : enseignant renseigne, direction apprécie.
+  if(!Array.isArray(db.activitesExtra))db.activitesExtra=[];
+  function axReset(){["ax-activity","ax-date","ax-time","ax-planned","ax-done","ax-results","ax-appreciation"].forEach(id=>{const el=$(id);if(el)el.value=""});$("ax-year").value=db.activeYear||"2026-2027";$("ax-director-box").style.display=isDir()?"":"none";}
+  function axRender(){
+    if(!Array.isArray(db.activitesExtra))db.activitesExtra=[];
+    const rows=db.activitesExtra.filter(x=>isDir()||String(x.enseignantId||"")===String(S()?.tid||""));
+    $("ax-director-box").style.display=isDir()?"":"none";
+    $("ax-list").innerHTML=rows.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).map(x=>'<tr><td>'+esc(x.annee||"")+'</td><td>'+esc(x.enseignant||"")+'</td><td>'+esc(x.activite||"")+'</td><td>'+esc(x.date||"")+'</td><td>'+esc(x.menees||"")+'</td><td>'+esc(x.resultats||"")+'</td><td>'+esc(x.appreciation||"En attente")+'</td><td class="no-p">'+(isDir()?'<button type="button" class="btn btn-sm" data-ax-app="'+x.id+'">Apprécier</button>':'')+'</td></tr>').join("")||'<tr><td colspan="8">Aucun rapport enregistré.</td></tr>';
+  }
+  $("ax-save").onclick=()=>{const sess=S(),act=$("ax-activity").value;if(!isDir()&&!sess?.tid)return toast("Connectez-vous avec votre compte enseignant.");if(!act)return toast("Choisissez une activité.");if(!isDir()&&!$("ax-planned").value.trim()&&!$("ax-done").value.trim())return toast("Renseignez les activités prévues ou menées.");const id=Date.now(),teacher=isDir()?"Direction":(db.enseignants.find(t=>String(t.id)===String(sess.tid))?.nom||"Enseignant");db.activitesExtra.push({id,annee:$("ax-year").value||db.activeYear,enseignant:teacher,enseignantId:isDir()?"":String(sess.tid||""),activite:act,date:$("ax-date").value,horaire:$("ax-time").value.trim(),prevues:$("ax-planned").value.trim(),menees:$("ax-done").value.trim(),resultats:$("ax-results").value.trim(),appreciation:isDir()?$("ax-appreciation").value.trim():"",dateAppreciation:isDir()?new Date().toISOString().slice(0,10):""});save();axRender();axReset();toast("Rapport enregistré.");};
+  $("ax-reset").onclick=axReset;
+  $("ax-list").onclick=e=>{const b=e.target.closest("[data-ax-app]");if(!b||!isDir())return;const rec=db.activitesExtra.find(x=>String(x.id)===String(b.dataset.axApp));if(!rec)return;const value=prompt("Appréciation et recommandations du Directeur :",rec.appreciation||"");if(value===null)return;rec.appreciation=value.trim();rec.dateAppreciation=new Date().toISOString().slice(0,10);save();axRender();toast("Appréciation du Directeur enregistrée.");};
+  $("ax-year").innerHTML=Array.from(new Set([db.activeYear||"2026-2027",...db.activitesExtra.map(x=>x.annee).filter(Boolean)])).map(y=>'<option>'+esc(y)+'</option>').join("");axReset();axRender();
 
   // Préparations écrites : accès enseignant et direction, données synchronisées par classe.
   const prFields=["classe","date","disc","activite","seance","duree","titre","competence","objectif","materiel","situation","deroulement","evaluation","remediation"];
