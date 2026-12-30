@@ -2726,21 +2726,45 @@ $("ds-date").onchange=dsUpdate;
     function cardImage(src){return new Promise(resolve=>{if(!src)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
     function cardQrCanvas(value){const host=document.createElement("div");host.style.cssText="position:fixed;left:-10000px;top:-10000px;width:96px;height:96px";document.body.appendChild(host);try{new QRCode(host,{text:value,width:96,height:96,colorDark:"#102820",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});const c=host.querySelector("canvas");if(c){const out=document.createElement("canvas");out.width=96;out.height=96;out.getContext("2d").drawImage(c,0,0,96,96);host.remove();return out;}const im=host.querySelector("img");if(im){const out=document.createElement("canvas");out.width=96;out.height=96;out.getContext("2d").drawImage(im,0,0,96,96);host.remove();return out;}}catch(err){console.warn("QR carte",err)}host.remove();return null;}
     async function cardDrawPage(pdfPage,students){
-      const viewport=pdfPage.getViewport({scale:1024/pdfPage.getViewport({scale:1}).width});
-      const canvas=document.createElement("canvas");canvas.className="cards-sheet";canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
-      const ctx=canvas.getContext("2d");await pdfPage.render({canvasContext:ctx,viewport}).promise;
-      const cols=[117,380,644],rows=[98,515,923];
+      const W=1240,H=1754,canvas=document.createElement("canvas");
+      canvas.className="cards-sheet";canvas.width=W;canvas.height=H;
+      const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+      const margin=28,gap=14,cw=(W-2*margin-2*gap)/3,ch=(H-2*margin-2*gap)/3;
+      function rr(x,y,w,h,r,fill,stroke){
+        ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+        if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}
+      }
+      function fit(value,x,y,max,size,min=12,color="#17251e"){
+        let z=size;const t=String(value??"");ctx.font="700 "+z+"px Arial";
+        while(t&&ctx.measureText(t).width>max&&z>min){z--;ctx.font="700 "+z+"px Arial"}
+        ctx.fillStyle=color;ctx.fillText(t,x,y);
+      }
       for(let i=0;i<students.length;i++){
-        const e=students[i],col=i%3,row=Math.floor(i/3),x=cols[col],y=rows[row];
-        const name=String(e.nom||"").trim().split(/\s+/),surname=name.shift()||"",given=name.join(" ");
-        // École : valeur ajoutée sur la ligne pointillée du modèle.
-        ctx.save();ctx.fillStyle="#fff";ctx.fillRect(x+82,y+48,91,13);ctx.fillStyle="#111";let f=cardFit(ctx,"EPP 2 DE ZÉGATA",88,7);ctx.font="600 "+f.size+"px Arial";ctx.fillText(f.text,x+84,y+58);
-        // Photo : recadrage circulaire sans déformation.
-        const photo=await cardImage(e.photo);ctx.save();ctx.beginPath();ctx.arc(x+132,y+135,51,0,Math.PI*2);ctx.clip();if(photo){const sc=Math.max(102/photo.width,102/photo.height),w=photo.width*sc,h=photo.height*sc;ctx.drawImage(photo,x+132-w/2,y+135-h/2,w,h)}else{ctx.fillStyle="#e9edf1";ctx.fillRect(x+80,y+83,104,104)}ctx.restore();
-        const fields=[{v:surname,x:x+90,y:y+217,w:150},{v:given,x:x+108,y:y+240,w:139},{v:e.ddn||"",x:x+87,y:y+263,w:150},{v:e.classe||"",x:x+87,y:y+286,w:150},{v:e.mat||"",x:x+87,y:y+310,w:150},{v:e.parent||"",x:x+87,y:y+333,w:150}];
-        fields.forEach(a=>{ctx.fillStyle="#fff";ctx.fillRect(a.x-2,a.y-10,a.w+3,12);ctx.fillStyle="#111";const fit=cardFit(ctx,a.v,a.w,9);ctx.font="600 "+fit.size+"px Arial";ctx.fillText(fit.text,a.x,a.y);});
-        const url=e.qrUrl||qbase+"?t="+encodeURIComponent(e.qrToken||"");const qr=e.qrToken?cardQrCanvas(url):null;
-        if(qr){ctx.fillStyle="#fff";ctx.fillRect(x+192,y+350,44,44);ctx.drawImage(qr,x+194,y+352,40,40)}
+        const e=students[i],col=i%3,row=Math.floor(i/3),x=margin+col*(cw+gap),y=margin+row*(ch+gap);
+        ctx.save();
+        ctx.shadowColor="rgba(0,0,0,.16)";ctx.shadowBlur=9;ctx.shadowOffsetX=2;ctx.shadowOffsetY=4;
+        const grad=ctx.createLinearGradient(x,y,x+cw,y+ch);grad.addColorStop(0,"#fff");grad.addColorStop(.58,"#f7fbf8");grad.addColorStop(1,"#e6efe9");
+        rr(x,y,cw,ch,18,grad,"#176b4b");ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+        const bandY=y+2,bandH=34;ctx.save();ctx.beginPath();ctx.roundRect(x+2,bandY,cw-4,bandH,10);ctx.clip();
+        ctx.fillStyle="#f77f00";ctx.fillRect(x+2,bandY,cw/3,bandH);ctx.fillStyle="#fff";ctx.fillRect(x+2+cw/3,bandY,cw/3,bandH);ctx.fillStyle="#009e60";ctx.fillRect(x+2+2*cw/3,bandY,cw/3,bandH);ctx.restore();
+        ctx.textAlign="center";ctx.fillStyle="#17251e";ctx.font="700 12px Arial";ctx.fillText("RÉPUBLIQUE DE CÔTE D’IVOIRE",x+cw/2,y+17);ctx.font="600 10px Arial";ctx.fillText("Union – Discipline – Travail",x+cw/2,y+29);
+        ctx.fillStyle="#075b3b";ctx.font="800 24px Arial";ctx.fillText("EPP 2 DE ZÉGATA",x+cw/2,y+70);ctx.fillStyle="#17251e";ctx.font="700 18px Arial";ctx.fillText("CARTE SCOLAIRE",x+cw/2,y+96);
+        const photo=await cardImage(e.photo),cx=x+cw/2,cy=y+164,rad=49;
+        ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=10;ctx.beginPath();ctx.arc(cx,cy,rad+5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.restore();
+        ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip();
+        if(photo){const sc=Math.max((rad*2)/photo.width,(rad*2)/photo.height),pw=photo.width*sc,ph=photo.height*sc;ctx.drawImage(photo,cx-pw/2,cy-ph/2,pw,ph)}
+        else{const tones=["#e8b08d","#8e5b43","#c98762","#704632","#9b654c","#b87855","#81513d","#a96e50","#d09a77"],tone=tones[i%tones.length];const g=ctx.createRadialGradient(cx-20,cy-25,5,cx,cy,rad);g.addColorStop(0,"#fff");g.addColorStop(.25,tone);g.addColorStop(1,"#593b31");ctx.fillStyle=g;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);const initials=String(e.nom||"É").trim().split(/\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase();ctx.fillStyle="#fff";ctx.font="800 30px Arial";ctx.textAlign="center";ctx.fillText(initials,cx,cy+10)}
+        ctx.restore();ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,rad+2,0,Math.PI*2);ctx.stroke();
+        const parts=String(e.nom||"").trim().split(/\s+/),surname=parts.shift()||"",given=parts.join(" ");
+        const fx=x+30,fw=cw-60,fy=y+246,step=31,fields=[["NOM",surname],["PRÉNOMS",given],["DATE DE NAISSANCE",e.ddn||""],["CLASSE",e.classe||""],["MATRICULE",e.mat||""],["CONTACT PARENT",e.parent||""]];
+        ctx.textAlign="left";fields.forEach((a,j)=>{const yy=fy+j*step;ctx.fillStyle="#d4dfd8";ctx.fillRect(fx,yy+8,fw,1);ctx.fillStyle="#075b3b";ctx.font="700 12px Arial";ctx.fillText(a[0]+" :",fx,yy);fit(a[1],fx+128,yy,fw-130,15,10)});
+        const footY=y+ch-142,qr=e.qrToken?cardQrCanvas(e.qrUrl||qbase+"?t="+encodeURIComponent(e.qrToken)):null;
+        if(qr){ctx.fillStyle="#fff";ctx.fillRect(fx,footY-2,100,100);ctx.drawImage(qr,fx+2,footY,96,96)}
+        ctx.fillStyle="#52606d";ctx.font="600 9px Arial";ctx.fillText("QR PARENT",fx,footY+112);
+        const sx=x+cw*.43,sw=cw*.52;ctx.strokeStyle="#8b9c91";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,footY+12);ctx.lineTo(sx+sw,footY+12);ctx.stroke();
+        ctx.fillStyle="#263b30";ctx.font="700 13px Arial";ctx.textAlign="center";ctx.fillText("Signature du Directeur",sx+sw/2,footY+105);
+        ctx.strokeStyle="#52665a";ctx.beginPath();ctx.moveTo(sx+12,footY+82);ctx.lineTo(sx+sw-12,footY+82);ctx.stroke();
+        ctx.fillStyle="#075b3b";ctx.font="700 12px Arial";ctx.fillText("ANNÉE SCOLAIRE 2026–2027",x+cw/2,y+ch-12);
         ctx.restore();
       }
       return canvas;
@@ -2750,17 +2774,15 @@ $("ds-date").onchange=dsUpdate;
       if(!status||!wrap)return;
       const list=(db.eleves||[]).filter(e=>(e.annee||"2026-2027")==="2026-2027"&&(!cl||e.classe===cl)&&(!myCl()||e.classe===myCl())).sort((a,b)=>(a.classe||"").localeCompare(b.classe||"")||(a.nom||"").localeCompare(b.nom||"","fr"));
       if(!list.length){status.textContent="Aucun élève trouvé pour cette sélection.";return;}
-      if(!window.pdfjsLib||!window.QRCode){status.textContent="Le moteur PDF ou QR n’est pas chargé. Vérifiez Internet puis rechargez l’application.";return;}
+      if(!window.QRCode){status.textContent="Le moteur QR n’est pas chargé. Vérifiez Internet puis rechargez l’application.";return;}
       const missingQr=list.filter(e=>!e.qrToken);
       if(missingQr.length&&!confirm("Attention : "+missingQr.length+" élève(s) n’ont pas encore de QR Code actif. Continuer créera un QR Code sécurisé pour chacun et enregistrera ces nouveaux codes. Voulez-vous continuer ?"))return;
       status.textContent="Vérification des QR Codes et préparation des cartes…";
       try{
         for(let i=0;i<list.length;i++){if(!list[i].qrToken){status.textContent="Création du QR Code sécurisé : "+(i+1)+" / "+list.length;await qRegister(list[i]);}}
-        pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-        const doc=await pdfjsLib.getDocument(new URL("assets/carte-scolaire-modele.pdf",document.baseURI).href).promise;
         wrap.innerHTML="";
         const pages=Math.ceil(list.length/9);
-        for(let p=0;p<pages;p++){const batch=list.slice(p*9,(p+1)*9),page=await doc.getPage(1),sheet=await cardDrawPage(page,batch);wrap.appendChild(sheet);}
+        for(let p=0;p<pages;p++){const batch=list.slice(p*9,(p+1)*9),sheet=await cardDrawPage(null,batch);wrap.appendChild(sheet);}
         qRender();qid("cards-print").disabled=false;
         status.textContent=list.length+" carte(s) préparée(s) sur "+pages+" feuille(s) A4. Vérifiez l’aperçu avant impression.";
       }catch(err){console.error("Cartes scolaires",err);status.textContent="Génération impossible : "+(err?.message||String(err));}
