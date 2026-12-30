@@ -228,6 +228,10 @@ body.is-dir .ens-only{display:none!important}
 #lg .lock-single-block>.bar{height:8px}
 #lg .lb{max-height:none;overflow:visible}
 @media(max-width:480px){#lg{padding:8px}#lg .lock-single-block{max-height:calc(100vh - 16px)}#lg .school-lock-banner{padding:10px 10px 8px}#lg .lock-single-block>.in{padding:12px 14px 16px}}
+
+/* Cartes scolaires : impression fidèle du fond PDF original A4 */
+.cards-pages{display:grid;gap:16px}.cards-sheet{display:block;width:100%;max-width:760px;height:auto;margin:0 auto;border:1px solid #d1d5db;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+@media print{body.print-school-cards{background:#fff!important}body.print-school-cards header,body.print-school-cards nav,body.print-school-cards .toast,body.print-school-cards main>section:not(#cartesscolaires){display:none!important}body.print-school-cards #cartesscolaires{display:block!important;visibility:visible!important}body.print-school-cards #cartesscolaires>.card:first-child{display:none!important}body.print-school-cards #cartesscolaires>.card:last-child{display:block!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}body.print-school-cards #cards-pages{display:block!important}body.print-school-cards .cards-sheet{width:210mm!important;height:297mm!important;max-width:none!important;border:0!important;box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}body.print-school-cards .cards-sheet:last-child{page-break-after:auto;break-after:auto}@page{size:A4 portrait;margin:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <style>
@@ -333,6 +337,7 @@ body.is-dir .ens-only{display:none!important}
   <button type="button" class="active" data-t="ecole">Accueil</button>
   <button type="button" data-t="accueil">Statistique</button>
   <button type="button" data-t="eleves">Élèves</button>
+  <button type="button" data-t="cartesscolaires">Cartes scolaires</button>
   <button type="button" data-t="qrparents">QR codes élèves / Espace parents</button>
   <button type="button" data-t="effectifs">Effectifs</button>
   <button type="button" data-t="notes">Notes & Rangs</button>
@@ -1071,9 +1076,25 @@ body.is-dir .ens-only{display:none!important}
       <div class="bar no-p"><button type="button" class="btn btn-print" id="qr-download">Télécharger PNG</button><button type="button" class="btn btn-out" id="qr-print-one">Imprimer la carte</button><button type="button" class="btn btn-out" id="qr-parent-preview">Tester la page parent</button></div>
     </div>
   </section>
+
+  <section id="cartesscolaires" class="sec">
+    <div class="card no-p">
+      <h2>CARTES SCOLAIRES — MODÈLE A4 EPP 2 DE ZÉGATA</h2>
+      <p>Le modèle PDF fourni est conservé comme fond d’impression. Les informations proviennent des fiches élèves existantes. Une feuille contient 9 cartes (3 × 3).</p>
+      <div class="grid">
+        <div><label>Année scolaire</label><input id="cards-year" value="2026-2027" readonly/></div>
+        <div><label>Classe</label><select id="cards-class"><option value="">Toutes les classes</option><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select></div>
+      </div>
+      <div class="bar"><button type="button" class="btn" id="cards-generate">Générer les cartes</button><button type="button" class="btn btn-print" id="cards-print" disabled>Imprimer / Enregistrer en PDF</button></div>
+      <p id="cards-status" role="status" class="no">Sélectionnez une classe ou toutes les classes, puis générez les cartes. Les QR Codes actifs seront réutilisés ; seuls les élèves sans QR Code en recevront un nouveau.</p>
+      <p class="no">Le champ « Nom » reçoit le premier mot du nom enregistré et « Prénoms » le reste. Vérifiez les noms composés avant impression. Le champ « Parent » reprend le contact parent enregistré dans la fiche de l’élève.</p>
+    </div>
+    <div class="card"><h3>APERÇU DES FEUILLES A4</h3><div id="cards-pages" class="cards-pages"><p>Aucune feuille générée.</p></div></div>
+  </section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Capture les erreurs précoces pour éviter un écran de connexion silencieusement bloqué.
@@ -2698,6 +2719,54 @@ $("ds-date").onchange=dsUpdate;
     qid("qr-print-one")?.addEventListener("click",()=>{const src=qid("qr-preview").querySelector("canvas")?.toDataURL("image/png")||qid("qr-preview").querySelector("img")?.src;if(!src||!currentQrStudent)return;const w=open("","_blank");if(!w)return qmsg("Autorisez les fenêtres contextuelles pour imprimer.");w.document.write('<html><meta charset="utf-8"><title>QR élève</title><style>body{font-family:Arial;text-align:center;padding:25px}.card{border:1px solid #bbb;border-radius:12px;padding:18px;display:inline-block}img{width:240px;height:240px}</style><div class="card"><h2>EPP 2 DE ZÉGATA</h2><img src="'+src+'"><h3>'+String(currentQrStudent.nom||"").replace(/[<>]/g,"")+'</h3><p>'+currentQrStudent.classe+' — '+(currentQrStudent.annee||"2026-2027")+'</p><small>Accès par numéro enregistré et code PIN — sans SMS</small></div><script>window.onload=()=>window.print()<\/script></html>');w.document.close();});
     qid("qr-parent-preview")?.addEventListener("click",()=>{if(currentQrUrl)window.open(currentQrUrl,"_blank","noopener");});
     qid("qr-print-all")?.addEventListener("click",()=>{const list=qStudents().filter(e=>e.qrToken);if(!list.length)return qmsg("Aucun QR créé pour cette classe.");if(!window.QRCode)return qmsg("Moteur QR indisponible.");const w=open("","_blank");if(!w)return qmsg("Autorisez les fenêtres contextuelles.");w.document.write('<html><meta charset="utf-8"><title>Planche QR — EPP Zégata</title><style>body{font-family:Arial}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.item{border:1px solid #aaa;border-radius:8px;text-align:center;padding:8px;break-inside:avoid}.item img{width:135px;height:135px}.item canvas{width:135px;height:135px}h3{font-size:13px;margin:5px}p{font-size:11px;margin:4px}@media print{.grid{gap:5px}}</style><h2>EPP 2 DE ZÉGATA — QR CODES '+qid("qr-class").value+' — '+qid("qr-year").value+'</h2><div class="grid">'+list.map((e,i)=>'<div class="item"><div id="q'+i+'"></div><h3>'+String(e.nom||"").replace(/[<>]/g,"")+'</h3><p>'+e.classe+' — '+(e.annee||"2026-2027")+'</p><p><b>PIN : '+(e.qrPin||"À communiquer par la Direction")+'</b></p></div>').join('')+'</div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>window.onload=()=>{'+list.map((e,i)=>'new QRCode(document.getElementById("q'+i+'"),{text:'+JSON.stringify(e.qrUrl||qbase+"?t="+e.qrToken)+',width:150,height:150});').join('')+'setTimeout(()=>window.print(),800)};<\/script></html>');w.document.close();});
+
+    // ===== Génération des cartes scolaires sur le modèle PDF fourni =====
+    const cardEscape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function cardFit(ctx,value,maxWidth,size=9){let v=String(value||"");let z=size;ctx.font="600 "+z+"px Arial";while(v&&ctx.measureText(v).width>maxWidth&&z>5){z-=.35;ctx.font="600 "+z+"px Arial"}return {text:v,size:z};}
+    function cardImage(src){return new Promise(resolve=>{if(!src)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
+    function cardQrCanvas(value){const host=document.createElement("div");host.style.cssText="position:fixed;left:-10000px;top:-10000px;width:96px;height:96px";document.body.appendChild(host);try{new QRCode(host,{text:value,width:96,height:96,colorDark:"#102820",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});const c=host.querySelector("canvas");if(c){const out=document.createElement("canvas");out.width=96;out.height=96;out.getContext("2d").drawImage(c,0,0,96,96);host.remove();return out;}const im=host.querySelector("img");if(im){const out=document.createElement("canvas");out.width=96;out.height=96;out.getContext("2d").drawImage(im,0,0,96,96);host.remove();return out;}}catch(err){console.warn("QR carte",err)}host.remove();return null;}
+    async function cardDrawPage(pdfPage,students){
+      const viewport=pdfPage.getViewport({scale:1024/pdfPage.getViewport({scale:1}).width});
+      const canvas=document.createElement("canvas");canvas.className="cards-sheet";canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
+      const ctx=canvas.getContext("2d");await pdfPage.render({canvasContext:ctx,viewport}).promise;
+      const cols=[117,380,644],rows=[98,515,923];
+      for(let i=0;i<students.length;i++){
+        const e=students[i],col=i%3,row=Math.floor(i/3),x=cols[col],y=rows[row];
+        const name=String(e.nom||"").trim().split(/\s+/),surname=name.shift()||"",given=name.join(" ");
+        // École : valeur ajoutée sur la ligne pointillée du modèle.
+        ctx.save();ctx.fillStyle="#fff";ctx.fillRect(x+82,y+48,91,13);ctx.fillStyle="#111";let f=cardFit(ctx,"EPP 2 DE ZÉGATA",88,7);ctx.font="600 "+f.size+"px Arial";ctx.fillText(f.text,x+84,y+58);
+        // Photo : recadrage circulaire sans déformation.
+        const photo=await cardImage(e.photo);ctx.save();ctx.beginPath();ctx.arc(x+132,y+135,51,0,Math.PI*2);ctx.clip();if(photo){const sc=Math.max(102/photo.width,102/photo.height),w=photo.width*sc,h=photo.height*sc;ctx.drawImage(photo,x+132-w/2,y+135-h/2,w,h)}else{ctx.fillStyle="#e9edf1";ctx.fillRect(x+80,y+83,104,104)}ctx.restore();
+        const fields=[{v:surname,x:x+90,y:y+217,w:150},{v:given,x:x+108,y:y+240,w:139},{v:e.ddn||"",x:x+87,y:y+263,w:150},{v:e.classe||"",x:x+87,y:y+286,w:150},{v:e.mat||"",x:x+87,y:y+310,w:150},{v:e.parent||"",x:x+87,y:y+333,w:150}];
+        fields.forEach(a=>{ctx.fillStyle="#fff";ctx.fillRect(a.x-2,a.y-10,a.w+3,12);ctx.fillStyle="#111";const fit=cardFit(ctx,a.v,a.w,9);ctx.font="600 "+fit.size+"px Arial";ctx.fillText(fit.text,a.x,a.y);});
+        const url=e.qrUrl||qbase+"?t="+encodeURIComponent(e.qrToken||"");const qr=e.qrToken?cardQrCanvas(url):null;
+        if(qr){ctx.fillStyle="#fff";ctx.fillRect(x+192,y+350,44,44);ctx.drawImage(qr,x+194,y+352,40,40)}
+        ctx.restore();
+      }
+      return canvas;
+    }
+    async function cardGenerate(){
+      const status=qid("cards-status"),wrap=qid("cards-pages"),cl=qid("cards-class")?.value||"";
+      if(!status||!wrap)return;
+      const list=(db.eleves||[]).filter(e=>(e.annee||"2026-2027")==="2026-2027"&&(!cl||e.classe===cl)&&(!myCl()||e.classe===myCl())).sort((a,b)=>(a.classe||"").localeCompare(b.classe||"")||(a.nom||"").localeCompare(b.nom||"","fr"));
+      if(!list.length){status.textContent="Aucun élève trouvé pour cette sélection.";return;}
+      if(!window.pdfjsLib||!window.QRCode){status.textContent="Le moteur PDF ou QR n’est pas chargé. Vérifiez Internet puis rechargez l’application.";return;}
+      status.textContent="Vérification des QR Codes et préparation des cartes…";
+      try{
+        for(let i=0;i<list.length;i++){if(!list[i].qrToken){status.textContent="Création du QR Code sécurisé : "+(i+1)+" / "+list.length;await qRegister(list[i]);}}
+        pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        const doc=await pdfjsLib.getDocument(new URL("assets/carte-scolaire-modele.pdf",document.baseURI).href).promise;
+        wrap.innerHTML="";
+        const pages=Math.ceil(list.length/9);
+        for(let p=0;p<pages;p++){const batch=list.slice(p*9,(p+1)*9),page=await doc.getPage(1),sheet=await cardDrawPage(page,batch);wrap.appendChild(sheet);}
+        qRender();qid("cards-print").disabled=false;
+        status.textContent=list.length+" carte(s) préparée(s) sur "+pages+" feuille(s) A4. Vérifiez l’aperçu avant impression.";
+      }catch(err){console.error("Cartes scolaires",err);status.textContent="Génération impossible : "+(err?.message||String(err));}
+    }
+    qid("cards-generate")?.addEventListener("click",cardGenerate);
+    qid("cards-print")?.addEventListener("click",()=>{if(!qid("cards-pages")?.querySelector("canvas"))return;document.body.classList.add("print-school-cards");const done=()=>{document.body.classList.remove("print-school-cards");window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),150)});
+    document.querySelector('#nav button[data-t="cartesscolaires"]')?.addEventListener("click",()=>{qid("cards-year").value="2026-2027";});
+
     qFill();qRender();
     document.querySelector('#nav button[data-t="qrparents"]')?.addEventListener("click",()=>{qFill();qRender()});
   })();
