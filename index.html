@@ -423,7 +423,7 @@ body.is-dir .ens-only{display:none!important}
     </div>
     <div class="card no-p dir">
       <h2>Demandes de retrait d'élèves <span id="ndem"></span></h2>
-      <div class="tw"><table><thead><tr><th>Élève</th><th class="c">Classe</th><th>Demandé par</th><th>Date</th><th class="c">Décision</th></tr></thead><tbody id="tdem"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Élève / Matricule</th><th class="c">Classe</th><th>Auteur / Contact</th><th>Date demande</th><th>Pièces demandées</th><th>Décision / Date</th><th class="c">Action</th></tr></thead><tbody id="tdem"></tbody></table></div>
     </div>
   </section>
 
@@ -1465,12 +1465,26 @@ document.addEventListener("DOMContentLoaded",function(){
   function lockCl(){const c=myCl();["ec","fc","nc","fnc","dc","ra-cl"].forEach(id=>{const el=$(id);if(!el)return;if(c){const target=CLS.includes(c)?c:"";if(el.value!==target){el.value=target;if(el.onchange)el.onchange()}el.disabled=true}else el.disabled=false});
     if(c){$("fy").value=db.activeYear;$("fy").disabled=true}else $("fy").disabled=false;
     const dt=$("dt");[...dt.options].forEach(o=>{const r=!isDir()&&(o.value==="csc"||o.value==="cfr");o.hidden=r;o.disabled=r});if(!isDir()&&(dt.value==="csc"||dt.value==="cfr")){dt.value="rec";if(dt.onchange)dt.onchange()}}
-  function reqRetrait(id){const o=db.eleves.find(a=>a.id===id);if(!o)return;if(db.demRetrait.some(x=>x.eid===id))return toast("Demande déjà envoyée au directeur");db.demRetrait.push({id:Date.now(),eid:id,nom:o.nom,cl:o.classe,par:(S()||{}).nom||"Enseignant",date:new Date().toLocaleDateString("fr-FR")});persist();toast("Demande de retrait envoyée au directeur")}
-  function renderDem(){$("tdem").innerHTML=db.demRetrait.map(d=>`<tr><td><strong>${esc(d.nom)}</strong></td><td class="c">${esc(d.cl)}</td><td>${esc(d.par)}</td><td>${esc(d.date)}</td><td class="c"><button class="btn btn-r" data-ok="${d.id}">Autoriser le retrait</button> <button class="btn btn-o" data-no="${d.id}">Refuser</button></td></tr>`).join("")||'<tr><td colspan="5" class="c">Aucune demande.</td></tr>';$("ndem").textContent=db.demRetrait.length?"("+db.demRetrait.length+")":""}
-  $("tdem").onclick=e=>{if(!isDir())return;const ok=e.target.closest("[data-ok]"),no=e.target.closest("[data-no]");
-    if(ok){const d=db.demRetrait.find(x=>x.id===+ok.dataset.ok);if(d){const o=db.eleves.find(a=>a.id===d.eid);if(o)db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==d.eid);db.demRetrait=db.demRetrait.filter(x=>x.id!==d.id);persist();toast("Élève retiré")}}
-    else if(no){db.demRetrait=db.demRetrait.filter(x=>x.id!==+no.dataset.no);persist();toast("Demande refusée")}};
-  function renderE(){
+  function reqRetrait(id){
+    const o=db.eleves.find(a=>a.id===id);if(!o)return;
+    if(db.demRetrait.some(x=>x.eid===id&&(!x.statut||x.statut==="En attente")))return toast("Demande déjà envoyée au directeur");
+    const auteur=prompt("Nom et prénoms de l’auteur de la demande :");if(!auteur||!auteur.trim())return;
+    const contact=prompt("Contact téléphonique de l’auteur de la demande :");if(!contact||!contact.trim())return;
+    const choix=prompt("Pièces à retirer :\n1 = Extrait de fiche scolaire\n2 = Certificat de scolarité\n3 = Les deux");if(!choix||!["1","2","3"].includes(choix.trim()))return toast("Choix de pièces invalide");
+    const pieces=choix.trim()==="1"?"Extrait de fiche scolaire":choix.trim()==="2"?"Certificat de scolarité":"Extrait de fiche scolaire et certificat de scolarité";
+    db.demRetrait.push({id:Date.now(),eid:id,nom:o.nom||"",prenoms:o.prenoms||o.prenom||"",mat:o.mat||o.matricule||"",cl:o.classe||"",par:auteur.trim(),contact:contact.trim(),pieces,date:new Date().toLocaleDateString("fr-FR"),statut:"En attente",dateDecision:"",decisionPar:""});
+    persist();renderDem();toast("Demande de retrait envoyée au directeur");
+  }
+  function renderDem(){
+    $("tdem").innerHTML=db.demRetrait.map(d=>{const nom=[d.nom,d.prenoms].filter(Boolean).join(" ");return "<tr><td><strong>"+esc(nom||d.nom||"-")+"</strong><br>Matricule : "+esc(d.mat||"-")+"</td><td class=\"c\">"+esc(d.cl||"-")+"</td><td>"+esc(d.par||"-")+"<br>Contact : "+esc(d.contact||"-")+"</td><td>"+esc(d.date||"-")+"</td><td>"+esc(d.pieces||"-")+"</td><td>"+esc(d.statut||"En attente")+(d.dateDecision?"<br>Date décision : "+esc(d.dateDecision):"")+(d.decisionPar?"<br>Par : "+esc(d.decisionPar):"")+"</td><td class=\"c\">"+((!d.statut||d.statut==="En attente")?("<button class=\"btn btn-r\" data-ok=\""+d.id+"\">Autoriser</button> <button class=\"btn btn-o\" data-no=\""+d.id+"\">Refuser</button>"):"-")+"</td></tr>";}).join("")||"<tr><td colspan=\"7\" class=\"c\">Aucune demande.</td></tr>";
+    $("ndem").textContent=db.demRetrait.length?"("+db.demRetrait.length+")":"";
+  }
+  $("tdem").onclick=e=>{
+    if(!isDir())return;const ok=e.target.closest("[data-ok]"),no=e.target.closest("[data-no]");
+    if(ok){const d=db.demRetrait.find(x=>x.id===+ok.dataset.ok);if(d){d.statut="Autorisée";d.dateDecision=new Date().toLocaleDateString("fr-FR");d.decisionPar=(S()||{}).nom||"Directeur";const o=db.eleves.find(a=>a.id===d.eid);if(o){db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==d.eid);}persist();renderDem();toast("Retrait autorisé et enregistré");}}
+    else if(no){const d=db.demRetrait.find(x=>x.id===+no.dataset.no);if(d){d.statut="Refusée";d.dateDecision=new Date().toLocaleDateString("fr-FR");d.decisionPar=(S()||{}).nom||"Directeur";persist();renderDem();toast("Refus enregistré");}}
+  };
+    function renderE(){
     const q=$("qe").value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,""),c=myCl(),fy=isDir()?$("fy").value:db.activeYear,fc=isDir()?$("fc").value:c,fs=$("fs").value;
     const l=db.eleves.filter(e=>{
       const identity=[e.nom,e.prenom,e.prenoms,e.nomFamille,e.nom_famille,e.mat,e.matricule].filter(Boolean).join(" ").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
