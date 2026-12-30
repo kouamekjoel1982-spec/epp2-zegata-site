@@ -1460,7 +1460,8 @@ document.addEventListener("DOMContentLoaded",function(){
   ["qe","fy","fc","fs"].forEach(i=>$(i).addEventListener("input",renderE));
 
   $("te").onclick=e=>{
-    const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-dl]");
+    const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-dl]"),rq=e.target.closest("[data-req]");
+    if(rq){reqRetrait(+rq.dataset.req);return}
     if(ed){const x=db.eleves.find(a=>a.id===+ed.dataset.ed);if(!x)return;if(myCl()&&x.classe!==myCl())return toast("Modification réservée aux élèves de votre classe");$("eid").value=x.id;$("ea").value=x.annee||db.activeYear;$("em").value=x.mat||"";$("en").value=x.nom;$("es").value=x.sexe;$("ec").value=x.classe;$("ed").value=x.ddn||"";$("ebirthplace").value=x.lieuNaissance||"";$("efather").value=x.pere||"";$("emother").value=x.mere||"";$("eguardian").value=x.tuteur||"";$("el").value=x.lieu||"ZÉGATA";$("est").value=String(x.scc||(x.statut==="Redoublant"?2:1));$("ep").value=x.parent||"";$("esc").value=x.sct||"";$("eor").value=x.orig||"";studentPhoto=x.photo||"";previewPhoto("student",studentPhoto);$("ephoto").value="";updAge();window.scrollTo({top:0,behavior:"smooth"})}
     if(dl&&!isDir()){reqRetrait(+dl.dataset.dl);return}
     if(dl){const o=db.eleves.find(a=>a.id===+dl.dataset.dl);if(o)db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==+dl.dataset.dl);persist();toast("Supprimé")}
@@ -1487,22 +1488,34 @@ document.addEventListener("DOMContentLoaded",function(){
     if(c){$("fy").value=db.activeYear;$("fy").disabled=true}else $("fy").disabled=false;
     const dt=$("dt");[...dt.options].forEach(o=>{const r=!isDir()&&(o.value==="csc"||o.value==="cfr");o.hidden=r;o.disabled=r});if(!isDir()&&(dt.value==="csc"||dt.value==="cfr")){dt.value="rec";if(dt.onchange)dt.onchange()}}
   function reqRetrait(id){
+    if(!isDir())return toast("Cette opération est réservée au Directeur");
     const o=db.eleves.find(a=>a.id===id);if(!o)return;
-    if(db.demRetrait.some(x=>x.eid===id&&(!x.statut||x.statut==="En attente")))return toast("Demande déjà envoyée au directeur");
-    const auteur=prompt("Nom et prénoms de l’auteur de la demande :");if(!auteur||!auteur.trim())return;
-    const contact=prompt("Contact téléphonique de l’auteur de la demande :");if(!contact||!contact.trim())return;
-    const choix=prompt("Pièces à retirer :\n1 = Extrait de fiche scolaire\n2 = Certificat de scolarité\n3 = Les deux");if(!choix||!["1","2","3"].includes(choix.trim()))return toast("Choix de pièces invalide");
-    const pieces=choix.trim()==="1"?"Extrait de fiche scolaire":choix.trim()==="2"?"Certificat de scolarité":"Extrait de fiche scolaire et certificat de scolarité";
-    db.demRetrait.push({id:Date.now(),eid:id,nom:o.nom||"",prenoms:o.prenoms||o.prenom||"",mat:o.mat||o.matricule||"",cl:o.classe||"",par:auteur.trim(),contact:contact.trim(),pieces,date:new Date().toLocaleDateString("fr-FR"),statut:"En attente",dateDecision:"",decisionPar:""});
-    persist();renderDem();toast("Demande de retrait envoyée au directeur");
+    if(db.demRetrait.some(x=>x.eid===id&&["En attente","En attente de validation","Enregistrée"].includes(x.statut)))return toast("Une demande existe déjà pour cet élève");
+    const auteur=prompt("Nom et prénoms du parent ou tuteur :");if(!auteur||!auteur.trim())return;
+    const contact=prompt("Téléphone du parent ou tuteur :");if(!contact||!contact.trim())return;
+    const motif=prompt("Motif du retrait (transfert, déménagement, départ définitif ou autre) :");if(!motif||!motif.trim())return;
+    const destination=prompt("Établissement de destination (laisser vide si sans objet) :")||"";
+    const choix=prompt("Pièces demandées :\\n1 = Extrait de fiche scolaire\\n2 = Certificat de scolarité\\n3 = Les deux\\n4 = Aucune");if(!choix||!["1","2","3","4"].includes(choix.trim()))return toast("Choix de pièces invalide");
+    const pieces=choix.trim()==="1"?"Extrait de fiche scolaire":choix.trim()==="2"?"Certificat de scolarité":choix.trim()==="3"?"Extrait de fiche scolaire et certificat de scolarité":"Aucune";
+    const observations=prompt("Observations du Directeur (facultatif) :")||"";
+    db.demRetrait.push({id:Date.now(),eid:id,nom:o.nom||"",prenoms:o.prenoms||o.prenom||"",mat:o.mat||o.matricule||"",cl:o.classe||"",annee:o.annee||db.activeYear,par:auteur.trim(),contact:contact.trim(),motif:motif.trim(),destination:destination.trim(),pieces,observations,date:new Date().toLocaleDateString("fr-FR"),statut:"En attente de validation",dateDecision:"",decisionPar:"",enregistrePar:(S()||{}).nom||"Directeur"});
+    persist();renderDem();toast("Demande du parent enregistrée");
+  }
+  function imprimerDemande(id){
+    const d=db.demRetrait.find(x=>x.id===id);if(!d)return;
+    const nom=[d.nom,d.prenoms].filter(Boolean).join(" ");
+    const w=window.open("","_blank");if(!w)return toast("Autorisez la fenêtre d'impression pour générer la fiche");
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Demande de retrait</title><style>body{font:14px Arial,sans-serif;color:#111;margin:28px}h1{text-align:center;font-size:19px;margin:24px 0}header{text-align:center;line-height:1.5;font-weight:bold}.line{border-bottom:1px solid #333;padding:10px 4px}.sign{display:flex;justify-content:space-between;margin-top:65px}.muted{color:#555}@media print{button{display:none}}</style></head><body><header>MINISTÈRE DE L'ÉDUCATION NATIONALE ET DE L'ALPHABÉTISATION<br>INSPECTION DE L'ENSEIGNEMENT PRIMAIRE DE BOUAFLÉ CENTRE<br>EPP 2 DE ZÉGATA</header><h1>FICHE DE DEMANDE DE RETRAIT D'ÉLÈVE</h1><div class="line"><b>Année scolaire :</b> ${esc(d.annee||"-")}</div><div class="line"><b>Élève :</b> ${esc(nom)} &nbsp; <b>Matricule :</b> ${esc(d.mat||"-")}</div><div class="line"><b>Classe :</b> ${esc(d.cl||"-")}</div><div class="line"><b>Parent / tuteur :</b> ${esc(d.par||"-")} &nbsp; <b>Téléphone :</b> ${esc(d.contact||"-")}</div><div class="line"><b>Motif :</b> ${esc(d.motif||"-")}</div><div class="line"><b>Établissement de destination :</b> ${esc(d.destination||"Non précisé")}</div><div class="line"><b>Pièces demandées :</b> ${esc(d.pieces||"-")}</div><div class="line"><b>Date de la demande :</b> ${esc(d.date||"-")}</div><div class="line"><b>Observations :</b> ${esc(d.observations||"Aucune")}</div><div class="sign"><div>Signature du parent<br><br><br>_____________________</div><div>Le Directeur<br><br><br>_____________________</div></div><p class="muted">Statut : ${esc(d.statut||"Enregistrée")}</p><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></body></html>`);
+    w.document.close();w.focus();
   }
   function renderDem(){
-    $("tdem").innerHTML=db.demRetrait.map(d=>{const nom=[d.nom,d.prenoms].filter(Boolean).join(" ");return "<tr><td><strong>"+esc(nom||d.nom||"-")+"</strong><br>Matricule : "+esc(d.mat||"-")+"</td><td class=\"c\">"+esc(d.cl||"-")+"</td><td>"+esc(d.par||"-")+"<br>Contact : "+esc(d.contact||"-")+"</td><td>"+esc(d.date||"-")+"</td><td>"+esc(d.pieces||"-")+"</td><td>"+esc(d.statut||"En attente")+(d.dateDecision?"<br>Date décision : "+esc(d.dateDecision):"")+(d.decisionPar?"<br>Par : "+esc(d.decisionPar):"")+"</td><td class=\"c\">"+((!d.statut||d.statut==="En attente")?("<button class=\"btn btn-r\" data-ok=\""+d.id+"\">Autoriser</button> <button class=\"btn btn-o\" data-no=\""+d.id+"\">Refuser</button>"):"-")+"</td></tr>";}).join("")||"<tr><td colspan=\"7\" class=\"c\">Aucune demande.</td></tr>";
+    $("tdem").innerHTML=db.demRetrait.map(d=>{const nom=[d.nom,d.prenoms].filter(Boolean).join(" ");const attente=["En attente","En attente de validation","Enregistrée"].includes(d.statut)||!d.statut;return "<tr><td><strong>"+esc(nom||d.nom||"-")+"</strong><br>Matricule : "+esc(d.mat||"-")+"</td><td class=\"c\">"+esc(d.cl||"-")+"</td><td>"+esc(d.par||"-")+"<br>Contact : "+esc(d.contact||"-")+(d.motif?"<br>Motif : "+esc(d.motif):"")+"</td><td>"+esc(d.date||"-")+"</td><td>"+esc(d.pieces||"-")+"</td><td>"+esc(d.statut||"En attente")+(d.dateDecision?"<br>Date décision : "+esc(d.dateDecision):"")+(d.decisionPar?"<br>Par : "+esc(d.decisionPar):"")+"</td><td class=\"c\"><button class=\"btn btn-o\" data-print-dem=\""+d.id+"\">Fiche PDF</button> "+(attente?("<button class=\"btn btn-r\" data-ok=\""+d.id+"\">Valider</button> <button class=\"btn btn-o\" data-no=\""+d.id+"\">Refuser</button>"):"")+"</td></tr>";}).join("")||"<tr><td colspan=\"7\" class=\"c\">Aucune demande.</td></tr>";
     $("ndem").textContent=db.demRetrait.length?"("+db.demRetrait.length+")":"";
   }
   $("tdem").onclick=e=>{
-    if(!isDir())return;const ok=e.target.closest("[data-ok]"),no=e.target.closest("[data-no]");
-    if(ok){const d=db.demRetrait.find(x=>x.id===+ok.dataset.ok);if(d){d.statut="Autorisée";d.dateDecision=new Date().toLocaleDateString("fr-FR");d.decisionPar=(S()||{}).nom||"Directeur";const o=db.eleves.find(a=>a.id===d.eid);if(o){db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==d.eid);}persist();renderDem();toast("Retrait autorisé et enregistré");}}
+    if(!isDir())return;const pdf=e.target.closest("[data-print-dem]"),ok=e.target.closest("[data-ok]"),no=e.target.closest("[data-no]");
+    if(pdf){imprimerDemande(+pdf.dataset.printDem);return;}
+    if(ok){const d=db.demRetrait.find(x=>x.id===+ok.dataset.ok);if(d){d.statut="Retrait autorisé";d.dateDecision=new Date().toLocaleDateString("fr-FR");d.decisionPar=(S()||{}).nom||"Directeur";const o=db.eleves.find(a=>a.id===d.eid);if(o)o.situationRetrait="Retrait autorisé";persist();renderDem();renderE();toast("Retrait autorisé. Le dossier et les notes sont conservés.");}}
     else if(no){const d=db.demRetrait.find(x=>x.id===+no.dataset.no);if(d){d.statut="Refusée";d.dateDecision=new Date().toLocaleDateString("fr-FR");d.decisionPar=(S()||{}).nom||"Directeur";persist();renderDem();toast("Refus enregistré");}}
   };
     function renderE(){
@@ -1512,7 +1525,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const match=!q||q.split(/\s+/).every(part=>identity.includes(part));
       return (!fy||(e.annee||"2026-2027")===fy)&&(!fc||e.classe===fc)&&(!c||e.classe===c)&&(!fs||e.sexe===fs)&&match;
     });
-    $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-dl="${e.id}">X</button>`:(db.demRetrait.some(x=>x.eid===e.id)?"<small>Retrait demandé</small>":`<button class="btn btn-r" data-dl="${e.id}">Demander retrait</button>`)}</td></tr>`).join("")||`<tr><td colspan="12" class="c">Aucun élève.</td></tr>`;
+    $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${e.situationRetrait||sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-req="${e.id}">Enregistrer retrait</button> <button class="btn btn-o" data-dl="${e.id}">X</button>`:""}</td></tr>`).join("")||`<tr><td colspan="12" class="c">Aucun élève.</td></tr>`;
   }
 
   function buildNF(){
