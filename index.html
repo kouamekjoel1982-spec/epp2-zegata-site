@@ -392,7 +392,11 @@ body.is-dir .ens-only{display:none!important}
         <div><label>Nom et Prénoms *</label><input type="text" id="en" placeholder="KOUASSI Aya Marie"/></div>
         <div><label>Sexe *</label><select id="es"><option value="G">Garçon (G)</option><option value="F">Fille (F)</option></select></div>
         <div><label>Classe *</label><select id="ec"><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select></div>
-        <div><label>Naissance (JJ/MM/AAAA) *</label><input type="text" id="ed" placeholder="15/04/2018" inputmode="numeric" maxlength="10"/></div>
+        <div><label>Date de naissance (JJ/MM/AAAA) *</label><input type="text" id="ed" placeholder="15/04/2018" inputmode="numeric" maxlength="10"/></div>
+        <div><label>Lieu de naissance</label><input type="text" id="ebirthplace" placeholder="Ville ou village de naissance"/></div>
+        <div><label>Nom et prénoms du père</label><input type="text" id="efather" placeholder="Nom et prénoms du père"/></div>
+        <div><label>Nom et prénoms de la mère</label><input type="text" id="emother" placeholder="Nom et prénoms de la mère"/></div>
+        <div><label>Nom et prénoms du tuteur légal</label><input type="text" id="eguardian" placeholder="À renseigner si nécessaire"/></div>
         <div><label>Âge (calculé automatiquement, 5 à 16 ans)</label><input type="text" id="eage" disabled placeholder="--"/></div>
         <div><label>Quartier</label><select id="el"><option>ZÉGATA</option><option>ALEKRAN</option><option>QUARTIER BAOULÉ 1</option><option>QUARTIER BAOULÉ 2</option><option>QUARTIER BAOULÉ 3</option><option>GOURGUI</option><option>ZOUGOUSSOU</option><option>Autre</option></select></div>
         <div><label>Scolarité en classe</label><select id="est"><option value="1">1 (première année : nouveau / passant)</option><option value="2">2 (redoublant)</option><option value="3">3 (redoublant)</option></select></div>
@@ -1427,10 +1431,10 @@ document.addEventListener("DOMContentLoaded",function(){
     window.addEventListener("afterprint",cleanup);window.print();setTimeout(cleanup,2500);
   };
 
-  function rstE(){$("eid").value="";studentPhoto="";$("ephoto").value="";previewPhoto("student","");["em","en","ed","ep","esc"].forEach(i=>$(i).value="");$("est").value="1";$("eor").value="";$("eage").value="";$("ea").value=db.activeYear}
+  function rstE(){$("eid").value="";studentPhoto="";$("ephoto").value="";previewPhoto("student","");["em","en","ed","ep","esc","ebirthplace","efather","emother","eguardian"].forEach(i=>$(i).value="");$("est").value="1";$("eor").value="";$("eage").value="";$("ea").value=db.activeYear}
   $("bse").onclick=()=>{
     const id=$("eid").value,nom=$("en").value.trim();if(!nom)return toast("Nom obligatoire");if(myCl()&&$("ec").value!==myCl())return toast("Vous ne pouvez inscrire que des élèves de votre classe ("+myCl()+")");const ag0=calcAge($("ed").value,$("ea").value);if(ag0===null)return toast("Date de naissance obligatoire (JJ/MM/AAAA) : l'âge est calculé automatiquement");if(ag0<5||ag0>16)return toast("Âge de "+ag0+" ans hors limites : de 5 à 16 ans");
-    const yr=$("ea").value,it={id:id?+id:Date.now(),annee:yr,mat:$("em").value.trim(),nom,sexe:$("es").value,classe:$("ec").value,ddn:$("ed").value.trim(),lieu:$("el").value,statut:+$("est").value>1?"Redoublant":"Nouveau",scc:+$("est").value,orig:$("eor").value,parent:$("ep").value.trim(),sct:$("esc").value,photo:studentPhoto||(id?(db.eleves.find(x=>x.id===+id)||{}).photo||"":"")};
+    const yr=$("ea").value,it={id:id?+id:Date.now(),annee:yr,mat:$("em").value.trim(),nom,sexe:$("es").value,classe:$("ec").value,ddn:$("ed").value.trim(),lieuNaissance:$("ebirthplace").value.trim(),pere:$("efather").value.trim(),mere:$("emother").value.trim(),tuteur:$("eguardian").value.trim(),lieu:$("el").value,statut:+$("est").value>1?"Redoublant":"Nouveau",scc:+$("est").value,orig:$("eor").value,parent:$("ep").value.trim(),sct:$("esc").value,photo:studentPhoto||(id?(db.eleves.find(x=>x.id===+id)||{}).photo||"":"")};
     if(id){const i=db.eleves.findIndex(x=>x.id===+id);if(i>-1){const o=db.eleves[i];if(o.nom!==it.nom){db.notes.forEach(n=>{if(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027"))n.el=it.nom});db.absences.forEach(a=>{if(a.nom===o.nom&&a.cl===o.classe)a.nom=it.nom})}db.eleves[i]=it}toast("Modifié")}else{db.eleves.push(it);toast("Inscrit")}
     rstE();persist();
   };
@@ -1441,7 +1445,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   $("te").onclick=e=>{
     const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-dl]");
-    if(ed){const x=db.eleves.find(a=>a.id===+ed.dataset.ed);if(!x)return;if(myCl()&&x.classe!==myCl())return toast("Modification réservée aux élèves de votre classe");$("eid").value=x.id;$("ea").value=x.annee||db.activeYear;$("em").value=x.mat||"";$("en").value=x.nom;$("es").value=x.sexe;$("ec").value=x.classe;$("ed").value=x.ddn||"";$("el").value=x.lieu||"ZÉGATA";$("est").value=String(x.scc||(x.statut==="Redoublant"?2:1));$("ep").value=x.parent||"";$("esc").value=x.sct||"";$("eor").value=x.orig||"";studentPhoto=x.photo||"";previewPhoto("student",studentPhoto);$("ephoto").value="";updAge();window.scrollTo({top:0,behavior:"smooth"})}
+    if(ed){const x=db.eleves.find(a=>a.id===+ed.dataset.ed);if(!x)return;if(myCl()&&x.classe!==myCl())return toast("Modification réservée aux élèves de votre classe");$("eid").value=x.id;$("ea").value=x.annee||db.activeYear;$("em").value=x.mat||"";$("en").value=x.nom;$("es").value=x.sexe;$("ec").value=x.classe;$("ed").value=x.ddn||"";$("ebirthplace").value=x.lieuNaissance||"";$("efather").value=x.pere||"";$("emother").value=x.mere||"";$("eguardian").value=x.tuteur||"";$("el").value=x.lieu||"ZÉGATA";$("est").value=String(x.scc||(x.statut==="Redoublant"?2:1));$("ep").value=x.parent||"";$("esc").value=x.sct||"";$("eor").value=x.orig||"";studentPhoto=x.photo||"";previewPhoto("student",studentPhoto);$("ephoto").value="";updAge();window.scrollTo({top:0,behavior:"smooth"})}
     if(dl&&!isDir()){reqRetrait(+dl.dataset.dl);return}
     if(dl){const o=db.eleves.find(a=>a.id===+dl.dataset.dl);if(o)db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==+dl.dataset.dl);persist();toast("Supprimé")}
   };
