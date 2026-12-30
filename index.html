@@ -369,7 +369,7 @@ body.is-dir .ens-only{display:none!important}
 
   <section id="accueil" class="sec">
     <div class="card school-home-info">
-      <h2>IDENTITÉ DE L’ÉTABLISSEMENT</h2>
+      <h2>IDENTITÉ DE L’ÉTABLISSEMENT</h2><p id="home-welcome-message">Bienvenue à EPP 2 DE ZÉGATA</p>
       <strong>ÉCOLE PRIMAIRE PUBLIQUE 2 DE ZÉGATA</strong>
       <p>MENA • DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur pédagogique Yoho</p>
       <span>Année scolaire : <b id="home-school-year">2026–2027</b></span>
@@ -901,15 +901,34 @@ body.is-dir .ens-only{display:none!important}
 
       <div id="pi" class="ep active">
         <h2>Identification de l'Établissement</h2>
+        <div class="no-p" style="margin:10px 0 16px">
+          <button type="button" class="btn" id="home-edit-toggle">Modifier l’accueil</button>
+          <div id="home-edit-panel" class="cb" style="display:none;margin-top:10px">
+            <h3>Paramètres de l’accueil — Directeur</h3>
+            <div class="grid">
+              <div><label>Nom de l’établissement</label><input id="home-edit-name" type="text" maxlength="120"/></div>
+              <div><label>Année scolaire affichée</label><input id="home-edit-year" type="text" maxlength="20"/></div>
+              <div><label>Tutelle</label><input id="home-edit-tutelle" type="text" maxlength="180"/></div>
+              <div><label>Circonscription / secteur</label><input id="home-edit-circo" type="text" maxlength="180"/></div>
+              <div><label>Directeur actuel</label><input id="home-edit-director" type="text" maxlength="120"/></div>
+              <div><label>Anciens Directeurs</label><input id="home-edit-old" type="text" maxlength="220"/></div>
+              <div><label>Année de création</label><input id="home-edit-created" type="text" maxlength="20"/></div>
+              <div><label>Date d’ouverture</label><input id="home-edit-opened" type="text" maxlength="30"/></div>
+              <div style="grid-column:1/-1"><label>Message de bienvenue</label><input id="home-edit-welcome" type="text" maxlength="220" placeholder="Bienvenue à EPP 2 DE ZÉGATA"/></div>
+            </div>
+            <button type="button" class="btn" id="home-edit-save">Enregistrer les informations</button>
+            <small>Ces paramètres sont enregistrés dans les données de l’application sur cet appareil.</small>
+          </div>
+        </div>
         <div class="tw" style="margin-bottom:14px">
           <table><tbody>
-            <tr><th style="width:32%">Établissement</th><td><strong>EPP 2 DE ZÉGATA</strong></td></tr>
-            <tr><th>Tutelle</th><td>Ministère de l'Éducation Nationale, de l'Alphabétisation et de l'Enseignement Technique</td></tr>
-            <tr><th>Circonscription</th><td>DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho</td></tr>
-            <tr><th>Directeur actuel</th><td><strong>M. KOUAMÉ Koffi Joël</strong> (depuis 2023)</td></tr>
-            <tr><th>Anciens Directeurs</th><td>M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)</td></tr>
-            <tr><th>Année de création</th><td><strong>2015</strong></td></tr>
-            <tr><th>Date d’ouverture</th><td><strong>2015</strong></td></tr>
+            <tr><th style="width:32%">Établissement</th><td><strong id="home-view-name">EPP 2 DE ZÉGATA</strong></td></tr>
+            <tr><th>Tutelle</th><td id="home-view-tutelle">Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique</td></tr>
+            <tr><th>Circonscription</th><td id="home-view-circo">DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho</td></tr>
+            <tr><th>Directeur actuel</th><td id="home-view-director"><strong>M. KOUAMÉ Koffi Joël</strong> (depuis 2023)</td></tr>
+            <tr><th>Anciens Directeurs</th><td id="home-view-old">M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)</td></tr>
+            <tr><th>Année de création</th><td id="home-view-created"><strong>2015</strong></td></tr>
+            <tr><th>Date d’ouverture</th><td id="home-view-opened"><strong>2015</strong></td></tr>
           </tbody></table>
         </div>
         <div class="tb">
@@ -2633,9 +2652,21 @@ $("ds-date").onchange=dsUpdate;
     db[key]=db[key].filter(z=>String(z.id)!==String(id));save();renderVirtualTools();toast("Enregistrement supprimé.");
   });
 
+  function renderHomeInfo(){
+    const h=db.homeInfo||{};
+    const vals={name:h.name||"EPP 2 DE ZÉGATA",year:h.year||db.activeYear||"2026-2027",tutelle:h.tutelle||"Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique",circo:h.circo||"DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho",director:h.director||"M. KOUAMÉ Koffi Joël (depuis 2023)",old:h.old||"M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)",created:h.created||"2015",opened:h.opened||"2015",welcome:h.welcome||"Bienvenue à EPP 2 DE ZÉGATA"};
+    const ids={name:"home-view-name",tutelle:"home-view-tutelle",circo:"home-view-circo",director:"home-view-director",old:"home-view-old",created:"home-view-created",opened:"home-view-opened"};
+    Object.keys(ids).forEach(k=>{const el($(ids[k]));if(el)el.textContent=vals[k]});
+    ["home-edit-name","home-edit-year","home-edit-tutelle","home-edit-circo","home-edit-director","home-edit-old","home-edit-created","home-edit-opened","home-edit-welcome"].forEach((id,i)=>{const el=$(id);if(el){const keys=["name","year","tutelle","circo","director","old","created","opened","welcome"];el.value=vals[keys[i]]}});
+    const p=$("home-welcome-message");if(p)p.textContent=vals.welcome;
+    const y=$("home-school-year");if(y)y.textContent=vals.year.replace("-","–");
+    const py=$("py");if(py)py.textContent=vals.year;
+  }
+  $("home-edit-toggle").addEventListener("click",()=>{if(!isDir())return toast("Modification réservée au Directeur");const p=$("home-edit-panel");p.style.display=p.style.display==="none"?"block":"none";renderHomeInfo()});
+  $("home-edit-save").addEventListener("click",()=>{if(!isDir())return toast("Modification réservée au Directeur");db.homeInfo={name:$("home-edit-name").value.trim(),year:$("home-edit-year").value.trim(),tutelle:$("home-edit-tutelle").value.trim(),circo:$("home-edit-circo").value.trim(),director:$("home-edit-director").value.trim(),old:$("home-edit-old").value.trim(),created:$("home-edit-created").value.trim(),opened:$("home-edit-opened").value.trim(),welcome:$("home-edit-welcome").value.trim()};save();renderHomeInfo();$("home-edit-panel").style.display="none";toast("Informations de l’accueil enregistrées")});
   function render(){
     ["semaines","reunions","visites","ponctualites","corbeille","absences","eleves","enseignants","notes","autor","demRetrait","paiements","distributions","annonces","repartitions","preparations","cahierJournal","registreAppel"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});if(!db.jc)db.jc={};if(!db.compos)db.compos={};if(!db.fraisTarifs)db.fraisTarifs={};
-    purgeExpiredTrash();renderIdentity();lockCl();lockCompositionDates();renderDem();poRender();renderTrash();renderAnnonces();syncY();renderVirtualTools();const yr=db.activeYear,cm=db.compos[yr]||{c1:"",c2:"",c3:"",c4:""};
+    purgeExpiredTrash();renderHomeInfo();renderIdentity();lockCl();lockCompositionDates();renderDem();poRender();renderTrash();renderAnnonces();syncY();renderVirtualTools();const yr=db.activeYear,cm=db.compos[yr]||{c1:"",c2:"",c3:"",c4:""};
     $("c1").value=cm.c1||"";$("c2").value=cm.c2||"";$("c3").value=cm.c3||"";$("c4").value=cm.c4||"";
     const elY=db.eleves.filter(e=>(e.annee||"2026-2027")===yr),enY=db.enseignants.filter(e=>(e.annee||"2026-2027")===yr),abY=db.absences.filter(a=>(a.annee||"2026-2027")===yr);
     $("kt").textContent=elY.length;$("kg").textContent=elY.filter(e=>e.sexe==="G").length;$("kf").textContent=elY.filter(e=>e.sexe==="F").length;$("ke").textContent=enY.length;$("ka").textContent=abY.length;
