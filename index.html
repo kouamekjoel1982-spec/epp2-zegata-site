@@ -873,7 +873,8 @@ body.is-dir .ens-only{display:none!important}
         <button type="button" id="bau" class="btn">Enregistrer la demande</button>
         <button type="button" id="au-preview-form" class="btn btn-out">Aperçu du document rempli</button>
         <button type="button" id="au-word-form" class="btn btn-out">Télécharger en Word (.docx)</button>
-        <button type="button" id="au-pdf-form" class="btn btn-print">Télécharger en PDF</button>
+        <button type="button" id="au-pdf-form" class="btn btn-print">PDF individuel (1 page A4)</button>
+        <button type="button" id="au-pdf-triptych" class="btn btn-print">PDF triptyque (3 exemplaires sur A4)</button>
         <button type="button" id="au-cancel-edit" class="btn btn-o" style="display:none">Annuler la modification</button>
       </div>
       <div id="au-edit-state" class="muted"></div>
@@ -1746,7 +1747,8 @@ document.addEventListener("DOMContentLoaded",function(){
   function auRecordForOutput(){const a=auEditingId?db.autor.find(x=>String(x.id)===String(auEditingId)):null;return a||auPreviewRecord||auFormRecord()}
   $("au-preview-form").onclick=()=>{const r=auRecordForOutput();if(!r.nom||!r.dd)return toast("Renseignez au moins l’enseignant et les dates avant l’aperçu.");printAut(r,false)};
   $("au-word-form").onclick=()=>auDownloadWord(auRecordForOutput());
-  $("au-pdf-form").onclick=()=>printAut(auRecordForOutput(),true);
+  $("au-pdf-form").onclick=()=>printAut(auRecordForOutput(),true,"individual");
+  $("au-pdf-triptych").onclick=()=>printAut(auRecordForOutput(),true,"triptych");
   function auBuildDocument(a){
     const val=(v)=>esc(v||"................................................");
     const check=(yes)=>yes?"☑":"☐";
@@ -1823,9 +1825,50 @@ document.addEventListener("DOMContentLoaded",function(){
     });
     if(saveError)console.warn("Enregistrement du modèle d’autorisation impossible",saveError);
   }
-  function printAut(a,autoPrint=true){
+  function printAut(a,autoPrint=true,layout="individual"){
     const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres contextuelles pour afficher le document.");
-    w.document.open();w.document.write(auBuildDocument(a));w.document.close();
+    let html=auBuildDocument(a);
+    if(layout==="triptych"){
+      const start=html.indexOf("<main class=\"sheet\">"),end=html.indexOf("</main>",start);
+      if(start<0||end<0)return toast("Modèle d’autorisation introuvable.");
+      const card=html.slice(start,end+7);
+      const triptychCss=`
+        @page{size:A4 portrait;margin:5mm}
+        body{margin:0!important}
+        .triptych{width:200mm;height:287mm;display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;margin:0 auto}
+        .triptych .sheet{width:65.3mm;min-height:287mm;height:287mm;margin:0;padding:1mm;border:1px dashed #17378f;border-radius:2mm;overflow:hidden}
+        .triptych .head{grid-template-columns:1fr 0.55fr 1fr;gap:0.5mm;font-size:5.2pt;line-height:1.08}
+        .triptych .crest{width:13mm;height:14mm}
+        .triptych .flag{height:1mm;margin:1mm auto}
+        .triptych .school{font-size:7pt;padding:.5mm 1mm;margin-top:.5mm}
+        .triptych .year{font-size:7pt;padding:1mm .5mm;margin-top:1mm;border-width:1px}
+        .triptych .rule{height:.5mm;margin:1mm 0}
+        .triptych .title{font-size:11pt;padding:1.5mm;margin-bottom:1mm;border-radius:2mm}
+        .triptych .line{font-size:7.2pt;line-height:1.25;margin:.6mm .5mm}
+        .triptych .director{font-size:8pt}
+        .triptych .matbox{width:4mm;height:4mm}
+        .triptych .destination{font-size:7pt;padding:1mm;margin:1mm 0;border-width:1px}
+        .triptych .panel{border-width:1px;border-radius:1.5mm;margin:1mm 0}
+        .triptych .panelhead{font-size:8pt;padding:.5mm}
+        .triptych .panelbody{font-size:7pt;line-height:1.2;padding:1mm}
+        .triptych .choice{padding:.5mm 1mm;margin:0 1mm;border-width:1px}
+        .triptych .signs{gap:1mm;margin-top:1mm}
+        .triptych .sign{border-width:1px;border-radius:1mm;min-height:15mm}
+        .triptych .sign b{font-size:6.5pt;padding:.7mm}
+        .triptych .sign span{padding-top:5mm;font-size:6pt}
+        .triptych .motto{font-size:7pt;margin-top:1mm}
+        .triptych .triptych-copy{font-size:7pt;text-align:center;font-weight:900;margin-top:1mm;color:#102b89}
+        @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      `;
+      html=html.replace("</style>",triptychCss+"</style>");
+      html=html.replace("<body>",'<body><div class="triptych">');
+      html=html.replace("</body>",'</div></body>');
+      const bodyStart=html.indexOf('<div class="triptych">')+'<div class="triptych">'.length;
+      const bodyEnd=html.indexOf("</div></body>",bodyStart);
+      const copy=(label,color)=>card.replace("</main>",'<div class="triptych-copy" style="color:'+color+'">'+label+'</div></main>');
+      html=html.slice(0,bodyStart)+copy("SOUCHE — À CONSERVER PAR LE DIRECTEUR","#b91c1c")+copy("COPIE — À REMETTRE À L’INTÉRESSÉ(E)","#123a9a")+copy("COPIE — À TRANSMETTRE AU CPI ET À L’IEPP","#16803a")+html.slice(bodyEnd);
+    }
+    w.document.open();w.document.write(html);w.document.close();
     if(autoPrint)setTimeout(()=>{try{w.focus();w.print()}catch(e){}},650);
   }
   async function auDownloadWord(a){
