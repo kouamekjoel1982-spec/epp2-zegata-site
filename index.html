@@ -399,6 +399,7 @@ body.is-dir .ens-only{display:none!important}
         <div><label>Classe *</label><select id="ec"><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select></div>
         <div><label>Date de naissance (JJ/MM/AAAA) *</label><input type="text" id="ed" placeholder="15/04/2018" inputmode="numeric" maxlength="10"/></div>
         <div><label>Lieu de naissance</label><input type="text" id="ebirthplace" placeholder="Ville ou village de naissance"/></div>
+        <div><label>Nationalité</label><input type="text" id="enationality" placeholder="Ex. Ivoirienne"/></div>
         <div><label>Nom et prénoms du père</label><input type="text" id="efather" placeholder="Nom et prénoms du père"/></div>
         <div><label>Nom et prénoms de la mère</label><input type="text" id="emother" placeholder="Nom et prénoms de la mère"/></div>
         <div><label>Nom et prénoms du tuteur légal</label><input type="text" id="eguardian" placeholder="À renseigner si nécessaire"/></div>
@@ -424,7 +425,7 @@ body.is-dir .ens-only{display:none!important}
         <select id="fc" style="max-width:150px"><option value="">Toutes classes</option><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select>
         <select id="fs" style="max-width:125px"><option value="">Tous sexes</option><option value="G">Garçons</option><option value="F">Filles</option></select>
       </div>
-      <div class="tw"><table><thead><tr><th>N°</th><th>Année</th><th>Matricule</th><th>Photo</th><th>Nom et Prénoms</th><th class="c">Sexe</th><th class="c">Classe</th><th class="c">Âge</th><th>Situation</th><th>Quartier</th><th>Contact Parent</th><th class="no-p c">Actions</th></tr></thead><tbody id="te"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>N°</th><th>Année</th><th>Matricule</th><th>Photo</th><th>Nom et Prénoms</th><th class="c">Sexe</th><th class="c">Classe</th><th class="c">Âge</th><th>Nationalité</th><th>Situation</th><th>Quartier</th><th>Contact Parent</th><th class="no-p c">Actions</th></tr></thead><tbody id="te"></tbody></table></div>
     </div>
     <div class="card no-p dir">
       <h2>Demandes de retrait d'élèves <span id="ndem"></span></h2>
@@ -1469,7 +1470,7 @@ document.addEventListener("DOMContentLoaded",function(){
   function rstE(){$("eid").value="";studentPhoto="";$("ephoto").value="";previewPhoto("student","");["em","en","ed","ep","esc","ebirthplace","efather","emother","eguardian"].forEach(i=>$(i).value="");$("est").value="1";$("eor").value="";$("eage").value="";$("ea").value=db.activeYear}
   $("bse").onclick=()=>{
     const id=$("eid").value,nom=$("en").value.trim();if(!nom)return toast("Nom obligatoire");if(myCl()&&$("ec").value!==myCl())return toast("Vous ne pouvez inscrire que des élèves de votre classe ("+myCl()+")");const ag0=calcAge($("ed").value,$("ea").value);if(ag0===null)return toast("Date de naissance obligatoire (JJ/MM/AAAA) : l'âge est calculé automatiquement");if(ag0<5||ag0>16)return toast("Âge de "+ag0+" ans hors limites : de 5 à 16 ans");
-    const yr=$("ea").value,it={id:id?+id:Date.now(),annee:yr,mat:$("em").value.trim(),nom,sexe:$("es").value,classe:$("ec").value,ddn:$("ed").value.trim(),lieuNaissance:$("ebirthplace").value.trim(),pere:$("efather").value.trim(),mere:$("emother").value.trim(),tuteur:$("eguardian").value.trim(),lieu:$("el").value,statut:+$("est").value>1?"Redoublant":"Nouveau",scc:+$("est").value,orig:$("eor").value,parent:$("ep").value.trim(),sct:$("esc").value,photo:studentPhoto||(id?(db.eleves.find(x=>x.id===+id)||{}).photo||"":"")};
+    const yr=$("ea").value,it={id:id?+id:Date.now(),annee:yr,mat:$("em").value.trim(),nom,sexe:$("es").value,classe:$("ec").value,ddn:$("ed").value.trim(),lieuNaissance:$("ebirthplace").value.trim(),nationalite:$("enationality").value.trim(),pere:$("efather").value.trim(),mere:$("emother").value.trim(),tuteur:$("eguardian").value.trim(),lieu:$("el").value,statut:+$("est").value>1?"Redoublant":"Nouveau",scc:+$("est").value,orig:$("eor").value,parent:$("ep").value.trim(),sct:$("esc").value,photo:studentPhoto||(id?(db.eleves.find(x=>x.id===+id)||{}).photo||"":"")};
     if(id){const i=db.eleves.findIndex(x=>x.id===+id);if(i>-1){const o=db.eleves[i];if(o.nom!==it.nom){db.notes.forEach(n=>{if(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027"))n.el=it.nom});db.absences.forEach(a=>{if(a.nom===o.nom&&a.cl===o.classe)a.nom=it.nom})}db.eleves[i]=it}toast("Modifié")}else{db.eleves.push(it);toast("Inscrit")}
     rstE();persist();
   };
@@ -1481,7 +1482,7 @@ document.addEventListener("DOMContentLoaded",function(){
   $("te").onclick=e=>{
     const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-dl]"),rq=e.target.closest("[data-req]");
     if(rq){reqRetrait(+rq.dataset.req);return}
-    if(ed){const x=db.eleves.find(a=>a.id===+ed.dataset.ed);if(!x)return;if(myCl()&&x.classe!==myCl())return toast("Modification réservée aux élèves de votre classe");$("eid").value=x.id;$("ea").value=x.annee||db.activeYear;$("em").value=x.mat||"";$("en").value=x.nom;$("es").value=x.sexe;$("ec").value=x.classe;$("ed").value=x.ddn||"";$("ebirthplace").value=x.lieuNaissance||"";$("efather").value=x.pere||"";$("emother").value=x.mere||"";$("eguardian").value=x.tuteur||"";$("el").value=x.lieu||"ZÉGATA";$("est").value=String(x.scc||(x.statut==="Redoublant"?2:1));$("ep").value=x.parent||"";$("esc").value=x.sct||"";$("eor").value=x.orig||"";studentPhoto=x.photo||"";previewPhoto("student",studentPhoto);$("ephoto").value="";updAge();window.scrollTo({top:0,behavior:"smooth"})}
+    if(ed){const x=db.eleves.find(a=>a.id===+ed.dataset.ed);if(!x)return;if(myCl()&&x.classe!==myCl())return toast("Modification réservée aux élèves de votre classe");$("eid").value=x.id;$("ea").value=x.annee||db.activeYear;$("em").value=x.mat||"";$("en").value=x.nom;$("es").value=x.sexe;$("ec").value=x.classe;$("ed").value=x.ddn||"";$("ebirthplace").value=x.lieuNaissance||"";$("enationality").value=x.nationalite||"";$("efather").value=x.pere||"";$("emother").value=x.mere||"";$("eguardian").value=x.tuteur||"";$("el").value=x.lieu||"ZÉGATA";$("est").value=String(x.scc||(x.statut==="Redoublant"?2:1));$("ep").value=x.parent||"";$("esc").value=x.sct||"";$("eor").value=x.orig||"";studentPhoto=x.photo||"";previewPhoto("student",studentPhoto);$("ephoto").value="";updAge();window.scrollTo({top:0,behavior:"smooth"})}
     if(dl&&!isDir()){reqRetrait(+dl.dataset.dl);return}
     if(dl){const o=db.eleves.find(a=>a.id===+dl.dataset.dl);if(o)db.notes=db.notes.filter(n=>!(n.el===o.nom&&n.cl===o.classe&&(n.annee||"2026-2027")===(o.annee||"2026-2027")));db.eleves=db.eleves.filter(a=>a.id!==+dl.dataset.dl);persist();toast("Supprimé")}
   };
@@ -1544,7 +1545,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const match=!q||q.split(/\s+/).every(part=>identity.includes(part));
       return (!fy||(e.annee||"2026-2027")===fy)&&(!fc||e.classe===fc)&&(!c||e.classe===c)&&(!fs||e.sexe===fs)&&match;
     });
-    $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${e.situationRetrait||sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-req="${e.id}">Enregistrer retrait</button> <button class="btn btn-o" data-dl="${e.id}">X</button>`:""}</td></tr>`).join("")||`<tr><td colspan="12" class="c">Aucun élève.</td></tr>`;
+    $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${e.nationalite||"-"}</td><td>${e.situationRetrait||sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-req="${e.id}">Enregistrer retrait</button> <button class="btn btn-o" data-dl="${e.id}">X</button>`:""}</td></tr>`).join("")||`<tr><td colspan="13" class="c">Aucun élève.</td></tr>`;
   }
 
   function buildNF(){
