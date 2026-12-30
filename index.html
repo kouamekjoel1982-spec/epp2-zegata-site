@@ -258,7 +258,7 @@ body.is-dir .ens-only{display:none!important}
     <div><b>Tutelle</b><span>MENA</span></div>
     <div><b>Circonscription</b><span>DRENA Bouaflé • IEPP Bouaflé-Centre</span></div>
     <div><b>Secteur pédagogique</b><span>Yoho</span></div>
-    <div><b>Directeur actuel</b><span>M. KOUAMÉ Koffi Joël (depuis 2023)</span></div>
+    <div><b>Directeur actuel</b><span>KOUAME KOFFI JOEL</span></div>
     <div class="wide"><b>Anciens directeurs</b><span>M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)</span></div>
     <div><b>Année de création</b><span>2015</span></div>
     <div><b>Date d’ouverture</b><span>2015</span></div>
@@ -925,7 +925,7 @@ body.is-dir .ens-only{display:none!important}
             <tr><th style="width:32%">Établissement</th><td><strong id="home-view-name">EPP 2 DE ZÉGATA</strong></td></tr>
             <tr><th>Tutelle</th><td id="home-view-tutelle">Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique</td></tr>
             <tr><th>Circonscription</th><td id="home-view-circo">DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho</td></tr>
-            <tr><th>Directeur actuel</th><td id="home-view-director"><strong>M. KOUAMÉ Koffi Joël</strong> (depuis 2023)</td></tr>
+            <tr><th>Directeur actuel</th><td id="home-view-director"><strong>KOUAME KOFFI JOEL</strong> (depuis 2023)</td></tr>
             <tr><th>Anciens Directeurs</th><td id="home-view-old">M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)</td></tr>
             <tr><th>Année de création</th><td id="home-view-created"><strong>2015</strong></td></tr>
             <tr><th>Date d’ouverture</th><td id="home-view-opened"><strong>2015</strong></td></tr>
@@ -2654,7 +2654,7 @@ $("ds-date").onchange=dsUpdate;
 
   function renderHomeInfo(){
     const h=db.homeInfo||{};
-    const vals={name:h.name||"EPP 2 DE ZÉGATA",year:h.year||db.activeYear||"2026-2027",tutelle:h.tutelle||"Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique",circo:h.circo||"DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho",director:h.director||"M. KOUAMÉ Koffi Joël (depuis 2023)",old:h.old||"M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)",created:h.created||"2015",opened:h.opened||"2015",welcome:h.welcome||"Bienvenue à EPP 2 DE ZÉGATA"};
+    const vals={name:h.name||"EPP 2 DE ZÉGATA",year:h.year||db.activeYear||"2026-2027",tutelle:h.tutelle||"Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique",circo:h.circo||"DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho",director:h.director||"KOUAME KOFFI JOEL",old:h.old||"M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)",created:h.created||"2015",opened:h.opened||"2015",welcome:h.welcome||"Bienvenue à EPP 2 DE ZÉGATA"};
     const ids={name:"home-view-name",tutelle:"home-view-tutelle",circo:"home-view-circo",director:"home-view-director",old:"home-view-old",created:"home-view-created",opened:"home-view-opened"};
     Object.keys(ids).forEach(k=>{const el=$(ids[k]);if(el)el.textContent=vals[k]});
     ["home-edit-name","home-edit-year","home-edit-tutelle","home-edit-circo","home-edit-director","home-edit-old","home-edit-created","home-edit-opened","home-edit-welcome"].forEach((id,i)=>{const el=$(id);if(el){const keys=["name","year","tutelle","circo","director","old","created","opened","welcome"];el.value=vals[keys[i]]}});
