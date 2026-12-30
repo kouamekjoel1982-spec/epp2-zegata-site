@@ -352,7 +352,6 @@ body.is-dir .ens-only{display:none!important}
   <button type="button" data-t="autorisations">Autorisations</button>
   <button type="button" data-t="registreappel">Registre d’appel</button>
   <button type="button" data-t="docs">Documents</button>
-  <button type="button" data-t="preparation">Préparation écrite</button>
   <button type="button" data-t="scanner">Scanner intelligent</button>
   <button type="button" data-t="corbeille">Corbeille</button>
 </nav>
@@ -1043,38 +1042,7 @@ body.is-dir .ens-only{display:none!important}
 
   <section id="preparation" class="sec">
     <div class="card no-p">
-      <h2>PRÉPARATION ÉCRITE — EPP 2 DE ZÉGATA</h2>
-      <p>Rubrique accessible à tous les enseignants. Chaque enseignant crée et consulte ses propres préparations de classe. La Direction peut consulter l’ensemble des préparations.</p>
-      <input type="hidden" id="pr-id"/>
-      <div class="grid">
-        <div><label>Classe</label><input id="pr-classe" placeholder="Ex. CM2"/></div>
-        <div><label>Date</label><input id="pr-date" type="date"/></div>
-        <div><label>Discipline</label><select id="pr-disc"><option>Français</option><option>Mathématiques</option><option>Éducation aux droits humains et à la citoyenneté</option><option>Sciences et technologie</option><option>Histoire-Géographie</option><option>Éducation physique et sportive</option><option>Autre</option></select></div>
-        <div><label>Sous-discipline / Activité</label><input id="pr-activite" placeholder="Ex. Lecture, expression écrite, calcul…"/></div>
-        <div><label>Séance</label><input id="pr-seance" placeholder="Ex. Séance 1"/></div>
-        <div><label>Durée</label><input id="pr-duree" placeholder="Ex. 30 min"/></div>
-        <div style="grid-column:1/-1"><label>Titre de la leçon</label><input id="pr-titre" placeholder="Titre de la leçon"/></div>
-        <div style="grid-column:1/-1"><label>Compétence / Habileté</label><textarea id="pr-competence" rows="2"></textarea></div>
-        <div style="grid-column:1/-1"><label>Objectif d’apprentissage</label><textarea id="pr-objectif" rows="2"></textarea></div>
-        <div style="grid-column:1/-1"><label>Matériel / Supports</label><textarea id="pr-materiel" rows="2"></textarea></div>
-        <div style="grid-column:1/-1"><label>Situation d’apprentissage</label><textarea id="pr-situation" rows="3"></textarea></div>
-        <div style="grid-column:1/-1"><label>Déroulement / Étapes de la séance</label><textarea id="pr-deroulement" rows="7" placeholder="Mise en situation, recherche, échanges, structuration, application…"></textarea></div>
-        <div style="grid-column:1/-1"><label>Évaluation</label><textarea id="pr-evaluation" rows="3"></textarea></div>
-        <div style="grid-column:1/-1"><label>Remédiation / Observations</label><textarea id="pr-remediation" rows="3"></textarea></div>
-      </div>
-      <div class="acts" style="margin-top:12px;flex-wrap:wrap">
-        <button type="button" class="btn" id="pr-save">Enregistrer la préparation</button>
-        <button type="button" class="btn btn-out" id="pr-new">Nouvelle préparation</button>
-        <button type="button" class="btn btn-print" id="pr-print">Imprimer / PDF</button>
-      </div>
-    </div>
-    <div class="card"><h3>MES PRÉPARATIONS ÉCRITES</h3><div class="grid no-p"><div><label>Filtrer par classe</label><input id="pr-filter" placeholder="Toutes les classes"/></div><div><label>Filtrer par discipline</label><select id="pr-filter-disc"><option value="">Toutes</option><option>Français</option><option>Mathématiques</option><option>Éducation aux droits humains et à la citoyenneté</option><option>Sciences et technologie</option><option>Histoire-Géographie</option><option>Éducation physique et sportive</option><option>Autre</option></select></div></div><div id="pr-list" style="margin-top:12px"></div></div>
-  </section>
-
-
-  <section id="qrparents" class="sec">
-    <div class="card">
-      <h2>QR CODES INDIVIDUELS — ESPACE PARENTS</h2>
+    2>QR CODES INDIVIDUELS — ESPACE PARENTS</h2>
       <p>Chaque QR code contient un lien sécurisé. Le parent saisit le numéro déjà enregistré dans la fiche de l’élève et le code PIN remis par l’école. Aucun SMS n’est nécessaire. Le numéro n’est jamais inscrit dans le QR code.</p>
       <div class="grid">
         <div><label>Classe</label><select id="qr-class"><option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select></div>
@@ -1355,7 +1323,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   $("ay").onchange=e=>{db.activeYear=e.target.value;persist();poFillPeople();poRender()};
 
-  $("nav").onclick=e=>{const b=e.target.closest("button[data-t]");if(!b)return;document.querySelectorAll(".sec").forEach(s=>s.classList.remove("active"));document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));$(b.dataset.t).classList.add("active");b.classList.add("active");if(b.dataset.t==="notes")buildNF();if(b.dataset.t==="absences")fillAbEl();if(b.dataset.t==="cotisations")renderFees();if(b.dataset.t==="corbeille")renderTrash();if(["semaine","reunions","visites"].includes(b.dataset.t))renderRegisters();if(b.dataset.t==="distribution")initDistribution();if(b.dataset.t==="annonces")renderAnnonces();if(b.dataset.t==="ponctualite"&&isDir()){poFillPeople();poRender();["po-date","po-personne","po-fonction","po-periode","po-prevue","po-arrivee","po-depart-prevue","po-depart","po-motif","po-save","po-reset","po-refresh"].forEach(id=>{const el=$(id);if(el)el.disabled=false;});}if(b.dataset.t==="registreappel")renderVirtualTools();if(b.dataset.t==="preparation"){prReset();prRender();}if(b.dataset.t==="activitesextra"){axRender();axReset();}};
+  $("nav").onclick=e=>{const b=e.target.closest("button[data-t]");if(!b)return;document.querySelectorAll(".sec").forEach(s=>s.classList.remove("active"));document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));$(b.dataset.t).classList.add("active");b.classList.add("active");if(b.dataset.t==="notes")buildNF();if(b.dataset.t==="absences")fillAbEl();if(b.dataset.t==="cotisations")renderFees();if(b.dataset.t==="corbeille")renderTrash();if(["semaine","reunions","visites"].includes(b.dataset.t))renderRegisters();if(b.dataset.t==="distribution")initDistribution();if(b.dataset.t==="annonces")renderAnnonces();if(b.dataset.t==="ponctualite"&&isDir()){poFillPeople();poRender();["po-date","po-personne","po-fonction","po-periode","po-prevue","po-arrivee","po-depart-prevue","po-depart","po-motif","po-save","po-reset","po-refresh"].forEach(id=>{const el=$(id);if(el)el.disabled=false;});}if(b.dataset.t==="registreappel")renderVirtualTools();if(b.dataset.t==="activitesextra"){axRender();axReset();}};
 
   // Suivi des activités extrascolaires : enseignant renseigne, direction apprécie.
   if(!Array.isArray(db.activitesExtra))db.activitesExtra=[];
