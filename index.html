@@ -2656,7 +2656,7 @@ $("ds-date").onchange=dsUpdate;
     const h=db.homeInfo||{};
     const vals={name:h.name||"EPP 2 DE ZÉGATA",year:h.year||db.activeYear||"2026-2027",tutelle:h.tutelle||"Ministère de l’Éducation Nationale, de l’Alphabétisation et de l’Enseignement Technique",circo:h.circo||"DRENA Bouaflé • IEPP Bouaflé-Centre • Secteur Pédagogique Yoho",director:h.director||"M. KOUAMÉ Koffi Joël (depuis 2023)",old:h.old||"M. KRA Kouamé (2015–2021) • M. LOUA Pierre (2019–2021)",created:h.created||"2015",opened:h.opened||"2015",welcome:h.welcome||"Bienvenue à EPP 2 DE ZÉGATA"};
     const ids={name:"home-view-name",tutelle:"home-view-tutelle",circo:"home-view-circo",director:"home-view-director",old:"home-view-old",created:"home-view-created",opened:"home-view-opened"};
-    Object.keys(ids).forEach(k=>{const el($(ids[k]));if(el)el.textContent=vals[k]});
+    Object.keys(ids).forEach(k=>{const el=$(ids[k]);if(el)el.textContent=vals[k]});
     ["home-edit-name","home-edit-year","home-edit-tutelle","home-edit-circo","home-edit-director","home-edit-old","home-edit-created","home-edit-opened","home-edit-welcome"].forEach((id,i)=>{const el=$(id);if(el){const keys=["name","year","tutelle","circo","director","old","created","opened","welcome"];el.value=vals[keys[i]]}});
     const p=$("home-welcome-message");if(p)p.textContent=vals.welcome;
     const y=$("home-school-year");if(y)y.textContent=vals.year.replace("-","–");
