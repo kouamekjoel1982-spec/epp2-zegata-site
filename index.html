@@ -1865,7 +1865,8 @@ document.addEventListener("DOMContentLoaded",function(){
       html=html.replace("</body>",'</div></body>');
       const bodyStart=html.indexOf('<div class="triptych">')+'<div class="triptych">'.length;
       const bodyEnd=html.indexOf("</div></body>",bodyStart);
-      html=html.slice(0,bodyStart)+card.replace('class="sheet"','class="sheet"')+card+card+html.slice(bodyEnd);
+      const copy=(label,color)=>card.replace("</main>",'<div class="triptych-copy" style="color:'+color+'">'+label+'</div></main>');
+      html=html.slice(0,bodyStart)+copy("SOUCHE — À CONSERVER PAR LE DIRECTEUR","#b91c1c")+copy("COPIE — À REMETTRE À L’INTÉRESSÉ(E)","#123a9a")+copy("COPIE — À TRANSMETTRE AU CPI ET À L’IEPP","#16803a")+html.slice(bodyEnd);
     }
     w.document.open();w.document.write(html);w.document.close();
     if(autoPrint)setTimeout(()=>{try{w.focus();w.print()}catch(e){}},650);
