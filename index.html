@@ -900,7 +900,7 @@ header>*:not(.header-slideshow){position:relative;z-index:1}
         <div><label>Date de début *</label><input type="date" id="au-dd"/></div>
         <div><label>Date de reprise *</label><input type="date" id="au-dr"/></div>
         <div><label>Période choisie</label><select id="au-periode"><option value="Journée">Journée entière</option><option value="Matin">Matin</option><option value="Soir">Soir</option></select></div>
-        <div><label>Durée de l’absence (jours)</label><input type="number" id="au-duree" min="0.5" step="0.5" placeholder="Ex. 1"/></div>
+        <div><label>Durée de l’absence (jours)</label><input type="number" id="au-duree" min="0" step="0.5" placeholder="Calcul automatique" readonly/></div>
         <div><label>Date de rattrapage prévue</label><input type="date" id="au-rc"/></div>
         <div><label>Acte justificatif (facultatif)</label><input type="file" id="au-pj" accept="image/*,.pdf"/></div>
       </div>
@@ -1738,11 +1738,29 @@ document.addEventListener("DOMContentLoaded",function(){
   let auEditingId=null,auPreviewRecord=null;
   const auFr=d=>d?new Date(d+"T00:00:00").toLocaleDateString("fr-FR"):"";
   const auIso=d=>{if(!d)return"";if(/^\d{4}-\d{2}-\d{2}$/.test(d))return d;const m=String(d).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:""};
+  // Jours fériés ivoiriens 2027 connus à ce jour (les dates religieuses restent à confirmer par communiqué officiel).
+  const AU_HOLIDAYS_2027=new Set(["2027-01-01","2027-03-05","2027-03-09","2027-03-29","2027-05-01","2027-05-06","2027-05-17","2027-08-07","2027-08-16","2027-11-01","2027-11-15","2027-12-25"]);
+  function auCalculateDuration(start,end,period){
+    if(!start||!end)return 0;
+    const a=new Date(start+"T12:00:00"),b=new Date(end+"T12:00:00");
+    if(!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime())||b<=a)return 0;
+    let days=0;
+    for(const d=new Date(a);d<b;d.setDate(d.getDate()+1)){
+      const iso=d.toISOString().slice(0,10),weekday=d.getDay();
+      if(weekday!==0&&weekday!==6&&!AU_HOLIDAYS_2027.has(iso))days++;
+    }
+    if(period==="Matin"||period==="Soir")return days?0.5:0;
+    return days;
+  }
+  function auRefreshDuration(){
+    const value=auCalculateDuration($("au-dd").value,$("au-dr").value,$("au-periode").value);
+    $("au-duree").value=value?String(value):"";
+  }
   function auFormRecord(){
     const selectedId=Number($("au-n").value),teacher=(db.enseignants||[]).find(e=>Number(e.id)===selectedId);
     return {enseignant_id:selectedId,nom:teacher?.nom||"",mat:teacher?.mat||"",fonction:$("au-fonction").value.trim()||teacher?.fn||"Enseignant",
       destination:$("au-destination").value.trim(),dm:auFr($("au-dm").value),dd:auFr($("au-dd").value),dr:auFr($("au-dr").value),
-      periode:$("au-periode").value,duree:Number($("au-duree").value)||0.5,rc:auFr($("au-rc").value),mt:$("au-mt").value.trim(),
+      periode:$("au-periode").value,duree:auCalculateDuration($("au-dd").value,$("au-dr").value,$("au-periode").value),rc:auFr($("au-rc").value),mt:$("au-mt").value.trim(),
       statut:auEditingId?(db.autor.find(x=>String(x.id)===String(auEditingId))?.statut||"En attente"):"En attente",
       avis:"",motif_refus:"",annee:db.activeYear,created_at:new Date().toISOString()};
   }
@@ -1766,7 +1784,8 @@ document.addEventListener("DOMContentLoaded",function(){
     return t?.fn||t?.fonc||t?.fonction||"";
   }
   $("au-n").onchange=()=>{const t=db.enseignants.find(e=>String(e.id)===$("au-n").value);$("au-mat").value=t?.mat||"";$("au-fonction").value=auAutomaticFunction(t);};
-  function auClearForm(){auEditingId=null;["au-dm","au-dd","au-dr","au-rc"].forEach(id=>$(id).value="");$("au-mt").value="";$("au-destination").value="BOUAFLE";$("au-duree").value="0.5";$("au-periode").value="Journée";$("au-pj").value="";$("bau").textContent="Enregistrer la demande";$("au-cancel-edit").style.display="none";$("au-edit-state").textContent="";$("au-decision").value="";$("au-motif-refus").value="";$("au-n").onchange();}
+  function auClearForm(){auEditingId=null;["au-dm","au-dd","au-dr","au-rc"].forEach(id=>$(id).value="");$("au-mt").value="";$("au-destination").value="BOUAFLE";$("au-duree").value="";$("au-periode").value="Journée";$("au-pj").value="";$("bau").textContent="Enregistrer la demande";$("au-cancel-edit").style.display="none";$("au-edit-state").textContent="";$("au-decision").value="";$("au-motif-refus").value="";$("au-n").onchange();}
+  ["au-dd","au-dr","au-periode"].forEach(id=>$(id).addEventListener("change",auRefreshDuration));
   $("au-cancel-edit").onclick=auClearForm;
   $("au-dm").value=new Date().toISOString().slice(0,10);
   $("au-destination").value="BOUAFLE";
@@ -1925,7 +1944,7 @@ document.addEventListener("DOMContentLoaded",function(){
     if(pdf){printAut(a,true);return}
     if(ed){
       if(a.statut!=="En attente")return toast("Une demande déjà traitée ne peut plus être modifiée.");
-      auEditingId=a.id;$("au-n").value=String(a.enseignant_id);$("au-n").onchange();$("au-mat").value=a.mat||"";$("au-fonction").value=a.fonction||"";$("au-dm").value=auIso(a.dm);$("au-dd").value=auIso(a.dd);$("au-dr").value=auIso(a.dr);$("au-rc").value=auIso(a.rc);$("au-mt").value=a.mt||"";$("au-destination").value=a.destination||"";$("au-periode").value=a.periode||"Journée";$("au-duree").value=a.duree||1;$("bau").textContent="Enregistrer les modifications";$("au-cancel-edit").style.display="";$("au-edit-state").textContent="Modification de la demande "+(a.numero||"");return;
+      auEditingId=a.id;$("au-n").value=String(a.enseignant_id);$("au-n").onchange();$("au-mat").value=a.mat||"";$("au-fonction").value=a.fonction||"";$("au-dm").value=auIso(a.dm);$("au-dd").value=auIso(a.dd);$("au-dr").value=auIso(a.dr);$("au-rc").value=auIso(a.rc);$("au-mt").value=a.mt||"";$("au-destination").value=a.destination||"";$("au-periode").value=a.periode||"Journée";auRefreshDuration();$("bau").textContent="Enregistrer les modifications";$("au-cancel-edit").style.display="";$("au-edit-state").textContent="Modification de la demande "+(a.numero||"");return;
     }
     if(ok||no){
       if(!isDir())return toast("Seule la Direction peut décider.");
