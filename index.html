@@ -1229,13 +1229,13 @@ document.addEventListener("DOMContentLoaded",function(){
   const MCE=[{n:"Exploitation de texte",m:50},{n:"Éveil au milieu",m:50},{n:"Dictée",m:20},{n:"Mathématiques",m:50}];
   const MCM=[...MCE,{n:"EPS",m:20}];
   const isEB=pr=>/^Examen Blanc/.test(pr||"");
-  const PER=c=>c==="CM2"?["Composition 1","Composition 2","Examen Blanc 1","Examen Blanc 2"]:["Composition 1","Composition 2","Composition 3","4e Composition (Passage)"];
+  const PER=c=>c==="CM2"?["Composition 1","Composition 2","Examen Blanc 1","Examen Blanc 2","MGA"]:["Composition 1","Composition 2","Composition 3","4e Composition (Passage)","MGA"];
   const fillPer=(sel,c)=>{const cur=sel.value;sel.innerHTML=PER(c).map(x=>`<option value="${x}">${x}</option>`).join("");if(PER(c).includes(cur))sel.value=cur};
   const getM=(c,pr)=>(c==="CP1"||c==="CP2")?MCP:(c==="CM2"&&isEB(pr)?MCM:MCE);
   /* CE1-CE2-CM1 : moyenne /10 = total (170) ÷ 17, passage à 5. CM2 : /20 = total (170) ÷ 8,5, ou (190, avec EPS) ÷ 9,5 en examen blanc, passage à 10. CP1-CP2 : /10, passage à 5. */
-  const scale=(cl,pr)=>(cl==="CP1"||cl==="CP2")?{div:0,mx:10,seuil:5}:cl==="CM2"?{div:isEB(pr)?9.5:8.5,mx:20,seuil:10}:{div:17,mx:10,seuil:5};
+  const scale=(cl,pr)=>pr==="MGA"?(cl==="CM2"?{div:1,mx:20,seuil:10}:{div:1,mx:10,seuil:5}):(cl==="CP1"||cl==="CP2")?{div:0,mx:10,seuil:5}:cl==="CM2"?{div:isEB(pr)?9.5:8.5,mx:20,seuil:10}:{div:17,mx:10,seuil:5};
   const calc=(R,p,mx)=>R.div?p/R.div:(mx>0?(p/mx)*10:0);
-  const mo=n=>(n.cl==="CP1"||n.cl==="CP2")?Number(n.moy):(parseFloat(n.tot)||0)/scale(n.cl,n.pr).div;
+  const mo=n=>n.pr==="MGA"?Number(n.moy||0):(n.cl==="CP1"||n.cl==="CP2")?Number(n.moy):(parseFloat(n.tot)||0)/scale(n.cl,n.pr).div;
 
   let mem={years:["2025-2026","2026-2027","2027-2028","2028-2029","2029-2030"],activeYear:"2026-2027",eleves:[],enseignants:[{id:1,annee:"2026-2027",mat:"",nom:"KOUAMÉ Koffi Joël",sx:"H",fn:"Directeur",cl:"CM2",tel:""}],absences:[],notes:[],compos:{}};
   let db=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}})();
@@ -1603,13 +1603,23 @@ document.addEventListener("DOMContentLoaded",function(){
     $("te").innerHTML=l.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.annee||"2026-2027"}</strong></td><td>${e.mat||"-"}</td><td>${e.photo?`<img class="photo-cell" src="${e.photo}" alt="Photo">`:`<img class="photo-cell" src="${blankPhoto}" alt="Sans photo">`}</td><td><strong>${e.nom}</strong></td><td class="c">${e.sexe}</td><td class="c">${e.classe}</td><td class="c">${ageE(e)===null?"-":ageE(e)+" ans"}</td><td>${e.nationalite||"-"}</td><td>${e.situationRetrait||sitE(e)}</td><td>${e.lieu||"-"}</td><td>${e.parent||"-"}</td><td class="no-p c"><button class="btn btn-e" data-ed="${e.id}">Modif</button> ${isDir()?`<button class="btn btn-r" data-req="${e.id}">Enregistrer retrait</button> <button class="btn btn-o" data-dl="${e.id}">X</button>`:""}</td></tr>`).join("")||`<tr><td colspan="13" class="c">Aucun élève.</td></tr>`;
   }
 
+  function getMGA(cl,el){
+    const wanted=cl==="CM2"?["Composition 1","Composition 2","Examen Blanc 1","Examen Blanc 2"]:["Composition 1","Composition 2","Composition 3","4e Composition (Passage)"];
+    const rows=wanted.map(pr=>db.notes.find(n=>(n.annee||"2026-2027")===db.activeYear&&n.cl===cl&&n.el===el&&n.pr===pr));
+    if(rows.some(x=>!x))return {ok:false,missing:wanted.filter((p,i)=>!rows[i])};
+    const v=rows.map(x=>Number(x.moy)||0);
+    const value=cl==="CM2"?(v[0]+v[1]+2*v[2]+2*v[3])/6:((v[0]+v[1]+v[2])/3+2*v[3])/3;
+    return {ok:true,value:+value.toFixed(2),rows,wanted};
+  }
   function buildNF(){
     const cl=$("nc").value,l=db.eleves.filter(e=>(e.annee||"2026-2027")===db.activeYear&&e.classe===cl);
     $("ne").innerHTML=l.length?l.map(e=>`<option value="${e.nom}">${e.nom}</option>`).join(""):'<option value="">-- Aucun élève --</option>';
+    if($("np").value==="MGA"){$("ni").innerHTML='<div class="cb"><strong>MGA — Moyenne générale annuelle</strong><p>La moyenne sera calculée automatiquement à partir des compositions et, selon la classe, de la composition de passage ou des examens blancs.</p><p id="mga-status">Sélectionnez un élève pour afficher sa MGA.</p></div>';recalc();return}
     $("ni").innerHTML=getM(cl,$("np").value).map((m,i)=>`<div><label>${m.n} (/${m.m})</label><input type="number" step="0.25" min="0" max="${m.m}" class="nv" data-i="${i}" placeholder="0-${m.m}"/></div>`).join("");
     recalc();
   }
   function recalc(){
+    if($("np").value==="MGA"){const cl=$("nc").value,el=$("ne").value,g=getMGA(cl,el),R=scale(cl,"MGA");$("ni").querySelector("#mga-status")?.replaceChildren(document.createTextNode(g.ok?"MGA calculée : "+g.value+" / "+R.mx:"MGA indisponible — notes manquantes : "+(g.missing||[]).join(", ")));$("cp").textContent=g.ok?g.value:"—";$("cm").textContent=R.mx;$("cmx").textContent=R.mx;$("cmy").textContent=g.ok?g.value.toFixed(2):"—";$("cob").textContent=g.ok?(g.value>=R.seuil?"Admis":"Insuffisant"):"-";return}
     const ms=getM($("nc").value,$("np").value);let p=0,mx=0;
     document.querySelectorAll(".nv").forEach(inp=>{const m=ms[+inp.dataset.i],v=parseFloat(inp.value);if(m&&!isNaN(v)){p+=v;mx+=m.m}});
     const R=scale($("nc").value,$("np").value),moy=mx>0?calc(R,p,mx):0;
@@ -1622,6 +1632,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   $("bsn").onclick=()=>{
     const cl=$("nc").value,el=$("ne").value,pr=$("np").value;if(myCl()&&cl!==myCl())return toast("Saisie réservée à votre classe ("+myCl()+")");if(!el||!db.eleves.some(e=>e.nom===el&&e.classe===cl&&(e.annee||"2026-2027")===db.activeYear))return toast("Sélectionnez un élève de votre classe");
+    if(pr==="MGA"){const g=getMGA(cl,el);if(!g.ok)return toast("MGA impossible : notes manquantes ("+g.missing.join(", ")+")");db.notes=db.notes.filter(n=>!((n.annee||"2026-2027")===db.activeYear&&n.cl===cl&&n.el===el&&n.pr==="MGA"));db.notes.push({id:Date.now(),annee:db.activeYear,cl,el,pr:"MGA",details:g.wanted.map((p,i)=>p+" : "+g.rows[i].moy).join(" | "),tot:"MGA",moy:g.value});$("fnc").value=cl;$("fnp").value="MGA";persist();renderN();toast("MGA calculée et enregistrée");return}
     const ms=getM(cl,pr);let p=0,mx=0,dt=[];
     document.querySelectorAll(".nv").forEach(inp=>{const m=ms[+inp.dataset.i],v=parseFloat(inp.value);if(m&&!isNaN(v)){p+=v;mx+=m.m;dt.push(`${m.n}:${v}/${m.m}`)}});
     if(mx===0)return toast("Saisissez au moins une note");
