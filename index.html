@@ -1627,7 +1627,7 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   fillPer($("np"),$("nc").value);fillPer($("fnp"),$("fnc").value);fillPer($("dp"),$("dc").value);
   $("nc").onchange=()=>{fillPer($("np"),$("nc").value);buildNF();$("fnc").value=$("nc").value;fillPer($("fnp"),$("fnc").value);renderN()};
-  $("ni").oninput=recalc;$("np").onchange=()=>{$("nc").value==="CM2"?buildNF():recalc()};
+  $("ni").oninput=recalc;$("ne").onchange=recalc;$("np").onchange=buildNF;
   $("fnc").onchange=()=>{fillPer($("fnp"),$("fnc").value);renderN()};$("fnp").onchange=renderN;
 
   $("bsn").onclick=()=>{
