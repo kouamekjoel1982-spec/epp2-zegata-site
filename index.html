@@ -246,6 +246,26 @@ body.is-dir .ens-only{display:none!important}
 @media(prefers-reduced-motion:reduce){.hover-preview,#nav button,.btn,.card,.kpi,.sb{transition:none!important}}
 
 </style>
+<style id="epp-slideshow-style">
+header{position:relative;isolation:isolate;overflow:hidden}
+.header-slideshow{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(120deg,#f77f00,#fff 52%,#009e60)}
+.header-slideshow img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;opacity:0;transform:scale(1.035);transition:opacity 1.8s ease,transform 7s ease}
+.header-slideshow img.active{opacity:.48;transform:scale(1.10)}
+.header-slideshow:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,rgba(247,127,0,.72),rgba(255,255,255,.62) 52%,rgba(0,158,96,.58))}
+header>*:not(.header-slideshow){position:relative;z-index:1}
+#slide-tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#slide-tools .btn{font-size:.78rem}
+#slide-panel{position:fixed;z-index:10000;inset:0;background:#071b16b8;display:none;align-items:center;justify-content:center;padding:14px}
+#slide-panel .slide-box{background:#fff;color:#17211d;border-radius:16px;padding:16px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 18px 60px #0005}
+#slide-panel h2{margin:0 0 10px;color:#064e3b;font-size:1.1rem}
+#slide-panel label{display:block;font-weight:700;margin:10px 0 4px}
+#slide-panel input,#slide-panel textarea{width:100%;padding:9px;border:1px solid #aab8b1;border-radius:8px}
+#slide-panel .slide-row{border:1px solid #d8e1dc;border-radius:9px;padding:8px;margin:7px 0;display:flex;gap:9px;align-items:center}
+#slide-panel .slide-row img{width:76px;height:58px;object-fit:cover;border-radius:6px}
+#slide-panel #personal-preview img{width:76px;height:58px;object-fit:cover;border-radius:6px}
+@media(prefers-reduced-motion:reduce){.header-slideshow img{transition:none}}
+@media print{.header-slideshow,#slide-tools,#slide-panel{display:none!important}}
+</style>
 </head>
 <body class="lock">
 <div id="toast" class="toast"></div>
@@ -300,6 +320,7 @@ body.is-dir .ens-only{display:none!important}
 <button type="button" id="mok" class="btn">Valider</button><button type="button" id="mno" class="btn btn-out">Annuler</button></div></div></div>
 
 <header>
+  <div class="header-slideshow" aria-hidden="true"></div>
 <div id="identity-card" class="identity-card no-p" style="display:none">
   <div class="identity-photo-wrap"><img id="identity-photo" src="" alt="Photo de l’enseignant ou du directeur"/></div>
   <div class="identity-info">
@@ -333,6 +354,19 @@ body.is-dir .ens-only{display:none!important}
     <button type="button" id="export-all-word" class="btn btn-out">Toutes rubriques Word</button>
   </div>
 </header>
+
+<div id="slide-tools" class="no-p">
+ <button type="button" class="btn btn-yellow" id="slide-personal-btn">🖼️ Personnaliser mon diaporama</button>
+ <button type="button" class="btn btn-inst dir" id="slide-publish-btn" style="display:none">📢 Publier une activité</button>
+ <button type="button" class="btn btn-out dir" id="slide-manage-btn" style="display:none">Gérer les publications</button>
+</div>
+<div id="slide-panel" role="dialog" aria-modal="true" aria-labelledby="slide-panel-title">
+ <div class="slide-box">
+  <h2 id="slide-panel-title">Mon diaporama</h2>
+  <div id="slide-panel-content"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-out" id="slide-close">Fermer</button></div>
+ </div>
+</div>
 
 <nav class="no-p" id="nav">
   <button type="button" class="active" data-t="ecole">Accueil</button>
@@ -1405,7 +1439,42 @@ document.addEventListener("DOMContentLoaded",function(){
   $("ax-save").onclick=()=>{const sess=S(),act=$("ax-activity").value;if(!isDir()&&!sess?.tid)return toast("Connectez-vous avec votre compte enseignant.");if(!act)return toast("Choisissez une activité.");if(!isDir()&&!$("ax-planned").value.trim()&&!$("ax-done").value.trim())return toast("Renseignez les activités prévues ou menées.");const id=Date.now(),teacher=isDir()?"Direction":(db.enseignants.find(t=>String(t.id)===String(sess.tid))?.nom||"Enseignant");db.activitesExtra.push({id,annee:$("ax-year").value||db.activeYear,enseignant:teacher,enseignantId:isDir()?"":String(sess.tid||""),classe:isDir()?"":(db.enseignants.find(t=>String(t.id)===String(sess.tid))?.cl||""),activite:act,date:$("ax-date").value,horaire:$("ax-time").value.trim(),prevues:$("ax-planned").value.trim(),menees:$("ax-done").value.trim(),resultats:$("ax-results").value.trim(),appreciation:isDir()?$("ax-appreciation").value.trim():"",dateAppreciation:isDir()?new Date().toISOString().slice(0,10):""});save();axRender();axReset();toast("Rapport enregistré.");};
   $("ax-reset").onclick=axReset;
   $("ax-print").onclick=()=>{if(!db.activitesExtra.length)return toast("Aucun rapport d’activité à imprimer.");printRegisterSection("activitesextra","Suivi des activités extrascolaires");};
-  $("ax-annual").onclick=()=>{const year=$("ax-report-year").value,rows=db.activitesExtra.filter(x=>String(x.annee||"")===String(year)).slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));if(!rows.length)return toast("Aucune activité enregistrée pour cette année scolaire.");const escA=v=>axEsc(v||"").replace(/\n/g,"<br>");const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres contextuelles pour imprimer le bilan.");const body=rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+escA(x.date)+"</td><td>"+escA(x.enseignant)+"</td><td>"+escA(x.activite)+"</td><td>"+escA(x.prevues)+"</td><td>"+escA(x.menees)+"</td><td>"+escA(x.resultats)+"</td><td>"+escA(x.appreciation)+"</td></tr>").join("");w.document.write("<html><head><meta charset=\"utf-8\"><title>Bilan annuel des activités</title><style>body{font-family:Arial,sans-serif;margin:14mm;color:#222}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #555;padding:6px;vertical-align:top}th{background:#e8e8e8}.sign{margin-top:35px;display:flex;justify-content:space-between}</style></head><body><h2>RÉPUBLIQUE DE CÔTE D’IVOIRE</h2><h2>EPP 2 DE ZÉGATA</h2><h1>FICHE BILAN ANNUEL DES ACTIVITÉS MENÉES</h1><p><b>Année scolaire :</b> "+escA(year)+"</p><p><b>Nombre total d’activités / rapports :</b> "+rows.length+"</p><table><thead><tr><th>N°</th><th>Date</th><th>Responsable</th><th>Activité / club</th><th>Activités prévues</th><th>Activités menées</th><th>Résultats obtenus</th><th>Appréciation du Directeur</th></tr></thead><tbody>"+body+"</tbody></table><div class=\"sign\"><div>Le Directeur de l’École</div><div>KOUAME KOFFI JOEL</div></div><script>window.onload=()=>window.print()<\\/script></body></html>");w.document.close();};
+  $("ax-annual").onclick=()=>{const year=$("ax-report-year").value,rows=db.activitesExtra.filter(x=>String(x.annee||"")===String(year)).slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));if(!rows.length)return toast("Aucune activité enregistrée pour cette année scolaire.");const escA=v=>axEsc(v||"").replace(/\n/g,"<br>");const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres contextuelles pour imprimer le bilan.");const body=rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+escA(x.date)+"</td><td>"+escA(x.enseignant)+"</td><td>"+escA(x.activite)+"</td><td>"+escA(x.prevues)+"</td><td>"+escA(x.menees)+"</td><td>"+escA(x.resultats)+"</td><td>"+escA(x.appreciation)+"</td></tr>").join("");w.document.write("<html><head><meta charset=\"utf-8\"><title>Bilan annuel des activités</title><style>body{font-family:Arial,sans-serif;margin:14mm;color:#222}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #555;padding:6px;vertical-align:top}th{background:#e8e8e8}.sign{margin-top:35px;display:flex;justify-content:space-between}</style></head><body><h2>RÉPUBLIQUE DE CÔTE D’IVOIRE</h2><h2>EPP 2 DE ZÉGATA</h2><h1>FICHE BILAN ANNUEL DES ACTIVITÉS MENÉES</h1><p><b>Année scolaire :</b> "+escA(year)+"</p><p><b>Nombre total d’activités / rapports :</b> "+rows.length+"</p><table><thead><tr><th>N°</th><th>Date</th><th>Responsable</th><th>Activité / club</th><th>Activités prévues</th><th>Activités menées</th><th>Résultats obtenus</th><th>Appréciation du Directeur</th></tr></thead><tbody>"+body+"</tbody></table><div class=\"sign\"><div>Le Directeur de l’École</div><div>KOUAME KOFFI JOEL</div></div><script>window.onload=()=>window.print()<\\/script><script id="epp-slideshow-script">
+(function(){
+ "use strict";
+ const URL="https://eysvbkvbbtirredlgkkr.supabase.co",KEY="sb_publishable_M0EPB9Hedwc4uCh0gRkL2A_7yvHguhb";
+ const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})||null;
+ const panel=document.getElementById('slide-panel'),content=document.getElementById('slide-panel-content');if(!panel||!content)return;
+ const open=(title,body)=>{document.getElementById('slide-panel-title').textContent=title;content.innerHTML=body;panel.style.display='flex'};
+ const close=()=>panel.style.display='none';
+ document.getElementById('slide-close').onclick=close;panel.addEventListener('click',e=>{if(e.target===panel)close()});
+ const sess=()=>{try{return JSON.parse(sessionStorage.getItem('epp2_sess')||'null')}catch(e){return null}};
+ const isDir=()=>sess()?.role==='dir';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const slidesBox=document.querySelector('.header-slideshow');let shared=[],timer=null,idx=0,personal=[];
+ const personalKey=()=> 'epp2_personal_slides_'+(sess()?.tid||'director');
+ try{personal=JSON.parse(localStorage.getItem(personalKey())||'[]')}catch(e){personal=[]}
+ function allSlides(){return [...personal.map(x=>x.url),...shared.map(x=>x.image_url)].filter(Boolean)}
+ function showSlides(){if(!slidesBox)return;const urls=allSlides();if(timer){clearInterval(timer);timer=null}slidesBox.innerHTML=urls.map((u,i)=>'<img src="'+esc(u)+'" alt="" class="'+(i===0?'active':'')+'">').join('');idx=0;if(urls.length>1)timer=setInterval(()=>{const imgs=[...slidesBox.querySelectorAll('img')];if(imgs.length<2)return;imgs[idx].classList.remove('active');idx=(idx+1)%imgs.length;imgs[idx].classList.add('active')},6000)}
+ async function loadShared(){if(!client)return;try{const {data,error}=await client.from('school_slideshow_publications').select('id,title,description,image_url,display_order,created_at').eq('active',true).order('display_order',{ascending:true}).order('created_at',{ascending:false});if(error)throw error;shared=data||[];showSlides()}catch(e){console.warn('Diaporama partagé indisponible :',e.message)}}
+ function personalUI(){
+  let selected=[];const rows=personal.map((x,i)=>'<div class="slide-row"><img src="'+esc(x.url)+'" alt="Photo personnelle '+(i+1)+'"><span style="flex:1">Photo personnelle '+(i+1)+'</span><button type="button" class="btn btn-danger" data-remove="'+i+'">Retirer</button></div>').join('');
+  open('Personnaliser mon diaporama','<p>Ajoutez les photos qui défileront dans votre espace. Les activités publiées par le Directeur peuvent apparaître en complément.</p><label for="personal-files">Choisir des photos</label><input id="personal-files" type="file" accept="image/*" multiple><p id="personal-status" aria-live="polite">Sélectionnez vos photos. Leur aperçu apparaîtra ici.</p><div id="personal-preview"></div><div style="position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:2;border-top:1px solid #d8e1dc"><button type="button" class="btn btn-inst" id="personal-save" style="display:block;width:100%;min-height:46px;font-weight:700">Enregistrer mes choix</button></div><div id="personal-list">'+(rows||'<p>Aucune photo personnelle enregistrée.</p>')+'</div>');
+  const fileInput=content.querySelector('#personal-files'),status=content.querySelector('#personal-status'),preview=content.querySelector('#personal-preview');
+  fileInput.onchange=()=>{selected=[...(fileInput.files||[])];preview.innerHTML='';if(!selected.length){status.textContent='Aucune nouvelle photo sélectionnée.';return}const invalid=selected.filter(f=>!f.type.startsWith('image/')||f.size>8*1024*1024);if(invalid.length){status.textContent='Vérifiez les fichiers : images uniquement, 8 Mo maximum par photo.';return}status.textContent=selected.length+' photo(s) sélectionnée(s). Vérifiez l’aperçu puis appuyez sur « Enregistrer mes choix ». ';selected.forEach((f,i)=>{const url=URL.createObjectURL(f),item=document.createElement('div');item.className='slide-row';const img=document.createElement('img');img.src=url;img.alt='Aperçu '+(i+1);const label=document.createElement('span');label.style.flex='1';label.textContent=f.name;item.append(img,label);preview.append(item)})};
+  content.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{personal.splice(Number(b.dataset.remove),1);personalUI()});
+  content.querySelector('#personal-save').onclick=async()=>{if(personal.length+selected.length>8){alert('Maximum : 8 photos personnelles.');return}if(selected.some(f=>!f.type.startsWith('image/')||f.size>8*1024*1024)){alert('Choisissez uniquement des images de moins de 8 Mo.');return}const saveButton=content.querySelector('#personal-save');saveButton.disabled=true;saveButton.textContent='Enregistrement…';try{for(const f of selected){const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Lecture impossible : '+f.name));r.readAsDataURL(f)});personal.push({url:data})}localStorage.setItem(personalKey(),JSON.stringify(personal));showSlides();close();alert('Vos choix sont enregistrés sur cet appareil.')}catch(e){alert('Enregistrement impossible. Choisissez des photos plus petites.');saveButton.disabled=false;saveButton.textContent='Enregistrer mes choix'}};
+ }
+ function publishUI(){open('Publier une activité de l’école','<p>Cette publication sera visible dans le diaporama des utilisateurs connectés.</p><label>Titre de l’activité</label><input id="pub-title" maxlength="100" placeholder="Ex. Journée de salubrité"><label>Description courte</label><textarea id="pub-desc" rows="3" maxlength="500" placeholder="Présentez brièvement l’activité"></textarea><label>Photo</label><input id="pub-file" type="file" accept="image/*"><p><button type="button" class="btn btn-inst" id="pub-send">Publier pour tous</button></p>');
+  content.querySelector('#pub-send').onclick=async()=>{if(!client){alert('Connexion Supabase indisponible.');return}const title=content.querySelector('#pub-title').value.trim(),desc=content.querySelector('#pub-desc').value.trim(),file=content.querySelector('#pub-file').files[0];if(!title||!file){alert('Renseignez le titre et choisissez une photo.');return}if(!file.type.startsWith('image/')||file.size>8*1024*1024){alert('Choisissez une image de moins de 8 Mo.');return}const b=content.querySelector('#pub-send');b.disabled=true;b.textContent='Publication…';try{const {data:sd}=await client.auth.getSession();if(!sd?.session)throw new Error('Reconnectez-vous au compte Directeur.');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path='school/'+crypto.randomUUID()+'.'+ext;const {error:upErr}=await client.storage.from('school-slideshow').upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;const {data:pub}=client.storage.from('school-slideshow').getPublicUrl(path);const {error:dbErr}=await client.from('school_slideshow_publications').insert({title,description:desc,image_url:pub.publicUrl,active:true,display_order:0});if(dbErr)throw dbErr;await loadShared();close();alert('Activité publiée.')}catch(e){alert('Publication impossible : '+e.message);b.disabled=false;b.textContent='Publier pour tous'}};
+ }
+ async function manageUI(){if(!client){alert('Connexion Supabase indisponible.');return}await loadShared();open('Gérer les activités publiées',shared.map(x=>'<div class="slide-row"><img src="'+esc(x.image_url)+'"><div style="flex:1"><b>'+esc(x.title)+'</b><div>'+esc(x.description)+'</div></div><button type="button" class="btn btn-danger" data-id="'+esc(x.id)+'">Retirer</button></div>').join('')||'<p>Aucune publication active.</p>');content.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Retirer cette activité du diaporama de tous les utilisateurs ?'))return;const {error}=await client.from('school_slideshow_publications').update({active:false}).eq('id',b.dataset.id);if(error){alert(error.message);return}await manageUI()})}
+ document.getElementById('slide-personal-btn').onclick=personalUI;document.getElementById('slide-publish-btn').onclick=publishUI;document.getElementById('slide-manage-btn').onclick=manageUI;
+ function init(){const s=sess();if(!s)return;document.getElementById('slide-publish-btn').style.display=isDir()?'':'none';document.getElementById('slide-manage-btn').style.display=isDir()?'':'none';loadShared();showSlides();setInterval(loadShared,30000)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+</body></html>");w.document.close();};
   $("ax-sync").onclick=async()=>{if(!cloudReady||!cloudUser)return toast("Connectez-vous en ligne avant de synchroniser.");await syncCloudNow();toast("Demande de synchronisation terminée.");};
   $("ax-list").onclick=e=>{if(!isDir())return;const del=e.target.closest("[data-ax-del]");if(del){const rec=db.activitesExtra.find(x=>String(x.id)===String(del.dataset.axDel));if(!rec)return;if(!confirm("Supprimer définitivement ce rapport d’activité ?"))return;db.activitesExtra=db.activitesExtra.filter(x=>String(x.id)!==String(del.dataset.axDel));save();axRender();toast("Rapport supprimé.");return;}const b=e.target.closest("[data-ax-app]");if(!b)return;const rec=db.activitesExtra.find(x=>String(x.id)===String(b.dataset.axApp));if(!rec)return;const value=prompt("Appréciation et recommandations du Directeur :",rec.appreciation||"");if(value===null)return;rec.appreciation=value.trim();rec.dateAppreciation=new Date().toISOString().slice(0,10);save();axRender();toast("Appréciation du Directeur enregistrée.");};
   const axYears=Array.from(new Set([db.activeYear||"2026-2027",...db.activitesExtra.map(x=>x.annee).filter(Boolean)])).sort();$("ax-year").innerHTML=axYears.map(y=>'<option>'+axEsc(y)+'</option>').join("");$("ax-report-year").innerHTML=axYears.map(y=>'<option>'+axEsc(y)+'</option>').join("");axReset();axRender();
